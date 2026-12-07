@@ -155,6 +155,38 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
     };
 
     /**
+     * Keep the iframe sized to the viewport left by the Moodle page chrome.
+     *
+     * Publishes the chrome above the iframe plus the in-flow space between it and
+     * the page footer as --coassemble-embed-offset, which styles.css subtracts
+     * from the viewport height.
+     *
+     * @param {HTMLIFrameElement} iframe
+     */
+    const fitToViewport = (iframe) => {
+        const fit = () => {
+            let scrolled = 0;
+            for (let el = iframe.parentElement; el; el = el.parentElement) {
+                scrolled += el.scrollTop;
+            }
+            // Measure with the frame taller than any block column beside it, so the
+            // gap to the footer is only the chrome below the frame. Nothing paints
+            // between these synchronous style changes.
+            iframe.style.height = '100000px';
+            const box = iframe.getBoundingClientRect();
+            const footer = document.getElementById('page-footer');
+            const below = footer ? Math.max(0, footer.getBoundingClientRect().top - box.bottom) : 0;
+            iframe.style.height = '';
+            iframe.style.setProperty('--coassemble-embed-offset', Math.ceil(box.top + scrolled + below) + 'px');
+        };
+        // Refit on the next frame so the observer never resizes what it observes mid-callback.
+        const observer = new ResizeObserver(() => window.requestAnimationFrame(fit));
+        observer.observe(iframe.closest('.coassemble-player-layout') || iframe.parentElement);
+        window.addEventListener('resize', fit);
+        document.fonts.ready.then(fit).catch(() => null);
+    };
+
+    /**
      * Initialise origin-checked message handling for the embed iframe.
      *
      * @param {Object} config
@@ -164,6 +196,7 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
         if (!iframe) {
             return;
         }
+        fitToViewport(iframe);
         const statusEl = config.statusElId ? document.getElementById(config.statusElId) : null;
         const strings = Str.get_strings([
             {key: 'session_error', component: 'mod_coassemble'},

@@ -31,17 +31,22 @@
     {
         "label": "Coassemble activity",
         "class": "coassemble-player-chrome",
+        "coursename": "Course 1",
+        "activityname": "Safety basics",
+        "previewlabel": "Teacher preview",
+        "previewdescription": "Your progress is not recorded in this preview.",
         "links": [{"url": "#", "label": "Back to course", "exit": true}]
     }
 }}
 <nav class="coassemble-toolbar {{class}}" aria-label="{{label}}">
     {{#coursename}}
-    <div class="coassemble-course-context">
+    <div class="coassemble-course-context text-truncate">
         <span class="coassemble-course-name">{{{coursename}}}</span>
         <span aria-hidden="true"> / </span>
         <span class="coassemble-activity-name">{{{activityname}}}</span>
         {{#previewlabel}}
-        <div><strong>{{previewlabel}}</strong> &mdash; {{previewdescription}}</div>
+        <span aria-hidden="true"> | </span>
+        <span><strong>{{previewlabel}}</strong> &mdash; {{previewdescription}}</span>
         {{/previewlabel}}
     </div>
     {{/coursename}}
