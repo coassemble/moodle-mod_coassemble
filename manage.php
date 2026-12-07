@@ -181,6 +181,17 @@ if (!empty($remoteerror)) {
     }
 }
 
+if (!empty($instance->grademethod) && !empty($instance->coassemblecourseid)) {
+    $scoredquiz = \mod_coassemble\local\course_metadata::scored_quiz_status($remote ?? []);
+    if ($scoredquiz === false) {
+        echo $OUTPUT->notification(get_string('grademethod_noquiz', 'mod_coassemble'), 'warning');
+    } else if ($scoredquiz === null) {
+        $guidance = get_string('grademethod_quizunknown', 'mod_coassemble') . ' '
+            . get_string('grademethod_note', 'mod_coassemble');
+        echo $OUTPUT->notification($guidance, 'info');
+    }
+}
+
 $rows = [['label' => get_string('name'), 'value' => $instance->name]];
 $otheruses = \mod_coassemble\local\course_link::other_uses($instance);
 if (!empty($instance->coassemblecourseid)) {
