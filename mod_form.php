@@ -67,10 +67,18 @@ class mod_coassemble_mod_form extends moodleform_mod {
             get_string('grademethod', 'mod_coassemble'),
             $grademethods
         );
+        $grademethodnote = $mform->createElement(
+            'static',
+            'grademethodnote',
+            '',
+            get_string('grademethod_note', 'mod_coassemble')
+        );
         if ($mform->elementExists('gradepass')) {
             $mform->insertElementBefore($grademethod, 'gradepass');
+            $mform->insertElementBefore($grademethodnote, 'gradepass');
         } else {
             $mform->addElement($grademethod);
+            $mform->addElement($grademethodnote);
         }
         $mform->setDefault('grademethod', 0);
         $mform->addHelpButton('grademethod', 'grademethod', 'mod_coassemble');
