@@ -115,13 +115,42 @@ site; they cannot detect references from another site or the Coassemble web app.
 
 ## Learner delivery
 
-- Player: `action: view` signed URL, minted server-side per user.
-- Progress / commencement / completion via `window.postMessage` (object or JSON string; tolerates `complete` / `completed`).
-- Gradebook item mirrors progress; custom completion rule “must complete Coassemble course”.
-- Durable sync: webhook URL `/mod/coassemble/webhook.php` for `course.commenced` / `course.completed`.
-- Reports honour activity/course group mode, grouping and `moodle/site:accessallgroups`.
-  In separate groups, teachers can report only on learners in their permitted groups.
-- Teachers: **Progress report** + **Refresh learner progress** (`GET /v1/headless/trackings`).
+Moodle embeds the Headless course player using a signed URL it requests for each
+learner. The activity uses Headless tracking for grades and completion. The
+Moodle activity does not run SCORM packages. Teachers can export a SCORM package
+from **Manage content**. Hosted SCORM packages appear as unavailable items in the
+course library. A separate Author guide will cover SCORM package behavior.
+
+### When tracking syncs
+
+- When the player sends a progress, commencement, or completion event through
+  `window.postMessage`, Moodle calls `mod_coassemble_update_progress`. The event
+  triggers the sync. Moodle reads the signed-in learner's `progress_percent`,
+  `completed`, `score`, and `passed` from `GET /api/v1/headless/trackings`.
+- The signed webhook at `/mod/coassemble/webhook.php` applies commencement,
+  completion, and any progress from the event payload to matching activities
+  where the learner is enrolled. Moodle registers for `course.commenced`,
+  `course.completed`, and `course.created`. A course-created event without a
+  learner identifier does not update learner tracking.
+- **Refresh learner progress** fetches tracking from Headless for the linked
+  course and applies results for enrolled learners. The **Progress report**
+  respects Moodle groups, groupings, and the teacher's permissions.
+
+Moodle stores the results in `coassemble_track`. When syncs run one after
+another, each sync keeps the higher of the incoming and stored values for
+progress and quiz score. It also preserves any completion or pass already
+recorded.
+
+### Grades and activity completion
+
+| Activity setting | What Moodle uses |
+|------------------|------------------|
+| **Course progress percentage** (default) | Moodle scales the progress percentage to the activity's maximum grade and awards full marks when Coassemble reports completion. **Receive a grade** can be met on a course without a quiz. |
+| **Quiz score** | Moodle scales the reported quiz score to the activity's maximum grade. A course without a scored quiz never supplies that grade, so learners cannot meet **Receive a grade** with this method. |
+| **Student must complete the Coassemble course** | Moodle uses the mirrored Coassemble completion flag. |
+| **Passing grade** | Moodle compares the activity grade with its **Grade to pass**. The Coassemble quiz pass mark and mirrored pass flag do not determine this Moodle condition. |
+
+On the tested Moodle 5.3.2 site, enabling **Passing grade** prevented the Coassemble activity page from loading. Until a fix is available, use **Receive a grade** with **Any grade** or the Coassemble completion rule.
 
 ## Collections
 

@@ -25,7 +25,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'mod_coassemble';
-$plugin->version = 2026120704;
+$plugin->version = 2026120705;
 $plugin->requires = 2022112800; // Moodle 4.1.
 $plugin->supported = [401, 503]; // Moodle 4.1 to 5.3.
 $plugin->maturity = MATURITY_STABLE;
