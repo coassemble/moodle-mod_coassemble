@@ -392,6 +392,22 @@ function coassemble_update_grades(stdClass $instance, $userid = 0, $nullifnone =
 }
 
 /**
+ * Count learners who have started or completed this activity.
+ *
+ * @param int $instanceid Coassemble activity instance id
+ * @return int
+ */
+function coassemble_count_learners_with_progress(int $instanceid): int {
+    global $DB;
+
+    return $DB->count_records_select(
+        'coassemble_track',
+        'coassembleid = :instanceid AND (progress > 0 OR commenced > 0 OR completed > 0)',
+        ['instanceid' => $instanceid]
+    );
+}
+
+/**
  * Persist mirrored tracking and push grade/completion.
  *
  * @param stdClass $instance

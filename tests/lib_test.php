@@ -22,6 +22,7 @@ global $CFG;
 require_once($CFG->dirroot . '/mod/coassemble/lib.php');
 require_once($CFG->libdir . '/gradelib.php');
 
+#[\PHPUnit\Framework\Attributes\CoversFunction('coassemble_count_learners_with_progress')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('coassemble_record_progress')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('coassemble_update_grades')]
 #[\PHPUnit\Framework\Attributes\CoversFunction('coassemble_reset_userdata')]
@@ -32,12 +33,45 @@ require_once($CFG->libdir . '/gradelib.php');
  * @package   mod_coassemble
  * @copyright 2026 Coassemble
  * @license   http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers ::coassemble_count_learners_with_progress
  * @covers ::coassemble_record_progress
  * @covers ::coassemble_update_grades
  * @covers ::coassemble_reset_userdata
  * @covers ::coassemble_coursemodule_edit_post_actions
  */
 final class lib_test extends \advanced_testcase {
+    /**
+     * Count each learner once, including commencement or completion with zero progress.
+     */
+    public function test_count_learners_with_progress(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $activity = $generator->create_module('coassemble', ['course' => $course->id]);
+        $other = $generator->create_module('coassemble', ['course' => $course->id]);
+        $this->assertSame(0, coassemble_count_learners_with_progress($activity->id));
+        $rows = [
+            [$activity->id, 40, null, null],
+            [$activity->id, 0, time(), null],
+            [$activity->id, 0, null, time()],
+            [$activity->id, 100, time(), time()],
+            [$activity->id, 0, 0, 0],
+            [$activity->id, 0, null, null],
+            [$other->id, 100, time(), time()],
+        ];
+        foreach ($rows as [$instanceid, $progress, $commenced, $completed]) {
+            $DB->insert_record('coassemble_track', (object) [
+                'coassembleid' => $instanceid,
+                'userid' => $generator->create_user()->id,
+                'progress' => $progress,
+                'commenced' => $commenced,
+                'completed' => $completed,
+            ]);
+        }
+        $this->assertSame(4, coassemble_count_learners_with_progress($activity->id));
+    }
+
     /**
      * Only Save and display from the activity form arms automatic creation.
      */
