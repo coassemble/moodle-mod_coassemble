@@ -143,8 +143,19 @@ class behat_mod_coassemble extends behat_base {
     public function toolbar_has_only_return_link(string $label): void {
         $controls = $this->getSession()->getPage()->findAll(
             'css',
-            '.coassemble-player-chrome :is(a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link])'
+            '.coassemble-player-chrome a[href], '
+                . '.coassemble-player-chrome button, '
+                . '.coassemble-player-chrome input, '
+                . '.coassemble-player-chrome select, '
+                . '.coassemble-player-chrome textarea, '
+                . '.coassemble-player-chrome [role=button], '
+                . '.coassemble-player-chrome [role=link]'
         );
+        $controls = array_values(array_filter($controls, static function ($control): bool {
+            return $control->getTagName() !== 'input'
+                || $control->getAttribute('type') !== 'hidden'
+                || in_array($control->getAttribute('role'), ['button', 'link'], true);
+        }));
         if (count($controls) !== 1 || $controls[0]->getTagName() !== 'a' || trim($controls[0]->getText()) !== $label) {
             throw new RuntimeException('The Coassemble toolbar must contain only the "' . $label . '" link.');
         }
