@@ -108,6 +108,49 @@ class behat_mod_coassemble extends behat_base {
     }
 
     /**
+     * Verify that the rendered iframe bottom is visible from the top of the page.
+     *
+     * @Then /^the Coassemble iframe fits within the viewport without scrolling$/
+     */
+    public function iframe_fits_viewport(): void {
+        $fits = $this->getSession()->wait(5000, <<<'JS'
+            (() => {
+                const iframe = document.querySelector('#coassemble-embed-frame');
+                if (!iframe) {
+                    return false;
+                }
+                const bounds = iframe.getBoundingClientRect();
+                // Include scroll offsets so a scrolled page cannot hide overflow.
+                let bottomAtTop = bounds.bottom;
+                for (let parent = iframe.parentElement; parent; parent = parent.parentElement) {
+                    bottomAtTop += parent.scrollTop;
+                }
+                return bounds.width > 0 && bounds.height > 0
+                    && bounds.bottom <= window.innerHeight && bottomAtTop <= window.innerHeight;
+            })()
+            JS);
+        if (!$fits) {
+            throw new RuntimeException('The Coassemble iframe bottom is outside the viewport at the top of the page.');
+        }
+    }
+
+    /**
+     * Verify that the toolbar offers only its expected return link.
+     *
+     * @param string $label Expected return link text
+     * @Then /^the only Coassemble toolbar control is the "(.*)" link$/
+     */
+    public function toolbar_has_only_return_link(string $label): void {
+        $controls = $this->getSession()->getPage()->findAll(
+            'css',
+            '.coassemble-player-chrome :is(a[href], button, input:not([type=hidden]), select, textarea, [role=button], [role=link])'
+        );
+        if (count($controls) !== 1 || $controls[0]->getTagName() !== 'a' || trim($controls[0]->getText()) !== $label) {
+            throw new RuntimeException('The Coassemble toolbar must contain only the "' . $label . '" link.');
+        }
+    }
+
+    /**
      * Stop and remove the fixture after the scenario.
      *
      * @AfterScenario

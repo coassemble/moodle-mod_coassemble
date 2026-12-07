@@ -26,12 +26,22 @@ Feature: Coassemble linked activity behaviour
     Then the Coassemble player toolbar fits on one row
     And "body.pagelayout-incourse .navbar" "css_element" should exist
     And I should see "Safety lesson" in the ".coassemble-player-chrome" "css_element"
-    And "Back to course" "link" should exist in the ".coassemble-player-chrome" "css_element"
-    And I should not see "Full screen" in the ".coassemble-player-chrome" "css_element"
-    And I should not see "Edit content" in the ".coassemble-player-chrome" "css_element"
-    And I should not see "Manage" in the ".coassemble-player-chrome" "css_element"
-    And I should not see "Report" in the ".coassemble-player-chrome" "css_element"
-    And "#coassemble-embed-frame" "css_element" should exist
+    And the only Coassemble toolbar control is the "Back to course" link
+    And the Coassemble iframe fits within the viewport without scrolling
+
+  @javascript
+  Scenario: Teacher preview and builder keep their return link as the only toolbar control
+    Given I am on the "Safety lesson" "coassemble activity" page logged in as teacher1
+    And I change window size to "1440x900"
+    Then "#coassemble-embed-frame[title='Coassemble course teacher preview']" "css_element" should exist
+    And the Coassemble player toolbar fits on one row
+    And the only Coassemble toolbar control is the "Back to course" link
+    And the Coassemble iframe fits within the viewport without scrolling
+    When I navigate to "Edit in Coassemble" in current page administration
+    Then "#coassemble-embed-frame[title='Coassemble course builder']" "css_element" should exist
+    And the Coassemble player toolbar fits on one row
+    And the only Coassemble toolbar control is the "Back to teacher preview" link
+    And the Coassemble iframe fits within the viewport without scrolling
 
   Scenario: A teacher publishes without confirmation when there is no learner progress
     Given I am on the "Safety lesson" "coassemble activity" page logged in as teacher1
