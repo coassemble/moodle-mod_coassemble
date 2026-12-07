@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.1 — 2026-12-07
+
+### Changed
+- Clarify how to set the API base URL for a dedicated Coassemble environment.
+- Show the environment, workspace and client, when available, in successful
+  connection test results.
+- Fit the embedded player and builder to the available viewport height and
+  keep the toolbar compact within Moodle's standard activity layout.
+- Explain grading and completion in the activity form. In Manage content,
+  warn when Quiz score grading has no scored quiz and show guidance when quiz
+  availability is unknown.
+- Ask teachers to confirm publishing from Manage content when learners have
+  started or completed the activity. The confirmation shows the learner count.
+
+### Docs
+- Document Headless tracking sync, grade methods and completion in the README.
+
 ## 1.5.0 — 2026-11-11
 
 ### Added
