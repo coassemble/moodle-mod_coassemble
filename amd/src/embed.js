@@ -186,12 +186,15 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
             for (let el = iframe.parentElement; el; el = el.parentElement) {
                 scrolled += el.scrollTop;
             }
-            // Measure with the frame taller than any block column beside it, so the
-            // gap to the footer is only the chrome below the frame, and anything hit
-            // over the frame at the bottom of the viewport is an overlay. Nothing
-            // paints between these synchronous style changes.
-            iframe.style.height = '100000px';
-            const box = iframe.getBoundingClientRect();
+            // Measure with the shell around the frame taller than any block column
+            // beside it, so the gap to the footer is only the chrome below the frame,
+            // and anything hit over the shell at the bottom of the viewport is an
+            // overlay. The iframe keeps its own height, so its content keeps its
+            // scroll position. Nothing paints between these synchronous changes.
+            const shell = iframe.parentElement;
+            shell.style.minHeight = '100000px';
+            const top = iframe.getBoundingClientRect().top;
+            const box = shell.getBoundingClientRect();
             const footer = document.getElementById('page-footer');
             const below = footer ? Math.max(0, footer.getBoundingClientRect().top - box.bottom) : 0;
             // Walk up through stacked bars such as the activity navigation footer.
@@ -201,16 +204,16 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
             let usableBottom = window.innerHeight;
             for (let i = 0; i < 5; i++) {
                 const hit = document.elementFromPoint(x, usableBottom - 1);
-                const bar = hit === iframe ? null : pinnedAncestor(hit);
+                const bar = shell.contains(hit) ? null : pinnedAncestor(hit);
                 const barBox = bar ? bar.getBoundingClientRect() : null;
                 if (!barBox || barBox.top >= usableBottom || barBox.height > window.innerHeight / 2) {
                     break;
                 }
                 usableBottom = barBox.top;
             }
-            iframe.style.height = '';
+            shell.style.minHeight = '';
             const reserve = Math.max(below, window.innerHeight - usableBottom);
-            iframe.style.setProperty('--coassemble-embed-offset', Math.ceil(box.top + scrolled + reserve) + 'px');
+            iframe.style.setProperty('--coassemble-embed-offset', Math.ceil(top + scrolled + reserve) + 'px');
         };
         // Refit on the next frame so the observer never resizes what it observes mid-callback.
         const observer = new ResizeObserver(() => window.requestAnimationFrame(fit));
