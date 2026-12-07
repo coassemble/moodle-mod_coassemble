@@ -9,10 +9,15 @@
     width: 100%;
     /* The embed module sets the offset to the page chrome above and below the frame. */
     height: calc(100vh - var(--coassemble-embed-offset, 20rem));
-    height: calc(100dvh - var(--coassemble-embed-offset, 20rem));
-    min-height: 20rem;
+    min-height: 10rem;
     border: 0;
     background: #fff;
+}
+
+@supports (height: 100dvh) {
+    .path-mod-coassemble .coassemble-embed-iframe {
+        height: calc(100dvh - var(--coassemble-embed-offset, 20rem));
+    }
 }
 
 .path-mod-coassemble .coassemble-toolbar {
@@ -86,7 +91,20 @@
 .path-mod-coassemble .coassemble-course-context {
     flex: 1 1 auto;
     min-width: 0;
+    overflow: hidden;
+    gap: 0.5rem;
     font-size: 0.875rem;
+}
+
+/* Only the names truncate, so the teacher preview note stays whole on the row. */
+.path-mod-coassemble .coassemble-course-names {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.path-mod-coassemble .coassemble-preview-note {
+    flex: 0 0 auto;
+    max-width: 100%;
 }
 
 .path-mod-coassemble .coassemble-course-name {

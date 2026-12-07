@@ -40,13 +40,14 @@
 }}
 <nav class="coassemble-toolbar {{class}}" aria-label="{{label}}">
     {{#coursename}}
-    <div class="coassemble-course-context text-truncate">
-        <span class="coassemble-course-name">{{{coursename}}}</span>
-        <span aria-hidden="true"> / </span>
-        <span class="coassemble-activity-name">{{{activityname}}}</span>
+    <div class="coassemble-course-context d-flex align-items-baseline">
+        <span class="coassemble-course-names text-truncate">
+            <span class="coassemble-course-name">{{{coursename}}}</span>
+            <span aria-hidden="true"> / </span>
+            <span class="coassemble-activity-name">{{{activityname}}}</span>
+        </span>
         {{#previewlabel}}
-        <span aria-hidden="true"> | </span>
-        <span><strong>{{previewlabel}}</strong> &mdash; {{previewdescription}}</span>
+        <span class="coassemble-preview-note text-truncate"><span aria-hidden="true">| </span><strong>{{previewlabel}}</strong> &mdash; {{previewdescription}}</span>
         {{/previewlabel}}
     </div>
     {{/coursename}}
