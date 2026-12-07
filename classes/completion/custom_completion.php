@@ -77,6 +77,6 @@ class custom_completion extends activity_custom_completion {
      * @return string[]
      */
     public function get_sort_order(): array {
-        return ['completionview', 'completioncourse', 'completionusegrade'];
+        return ['completionview', 'completioncourse', 'completionusegrade', 'completionpassgrade'];
     }
 }
