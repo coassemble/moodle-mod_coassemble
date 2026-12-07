@@ -75,6 +75,28 @@ class course_metadata {
     }
 
     /**
+     * Whether the linked course outline confirms there are no scored quizzes.
+     *
+     * @param array $course Headless course detail
+     * @return bool
+     */
+    public static function has_no_scored_quiz(array $course): bool {
+        if (
+            ($course['type'] ?? null) !== 'standard'
+            || ($course['legacy'] ?? null) !== false
+            || !is_array($course['screens'] ?? null)
+        ) {
+            return false;
+        }
+        foreach ($course['screens'] as $screen) {
+            if (($screen['scored'] ?? null) !== false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Expire a course summary after a local content update.
      *
      * @param int $courseid Remote course id

@@ -165,6 +165,10 @@ if (!empty($remoteerror)) {
     }
 }
 
+if (!empty($instance->grademethod) && $remote && \mod_coassemble\local\course_metadata::has_no_scored_quiz($remote)) {
+    echo $OUTPUT->notification(get_string('grademethod_noquiz', 'mod_coassemble'), 'warning');
+}
+
 $rows = [['label' => get_string('name'), 'value' => $instance->name]];
 $otheruses = \mod_coassemble\local\course_link::other_uses($instance);
 if (!empty($instance->coassemblecourseid)) {

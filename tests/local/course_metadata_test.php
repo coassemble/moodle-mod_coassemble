@@ -27,6 +27,20 @@ namespace mod_coassemble\local;
  */
 final class course_metadata_test extends \advanced_testcase {
     /**
+     * Missing screen metadata cannot establish the absence of a scored quiz.
+     */
+    public function test_has_no_scored_quiz(): void {
+        $course = ['type' => 'standard', 'legacy' => false];
+        $this->assertFalse(course_metadata::has_no_scored_quiz($course));
+        $this->assertFalse(course_metadata::has_no_scored_quiz($course + ['screens' => [['passingGrade' => 75]]]));
+        $this->assertTrue(course_metadata::has_no_scored_quiz($course + ['screens' => [['scored' => false]]]));
+        $this->assertFalse(course_metadata::has_no_scored_quiz($course + ['screens' => [
+            ['scored' => false],
+            ['scored' => true, 'passingGrade' => 75],
+        ]]));
+    }
+
+    /**
      * Repeated ids and page loads reuse the same summary until invalidated.
      */
     public function test_cache_and_invalidation(): void {
