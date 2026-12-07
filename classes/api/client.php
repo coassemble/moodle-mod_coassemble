@@ -406,9 +406,13 @@ class client {
      * @return array Detail names mapped to non-empty values.
      */
     public static function connection_details(string $apiurl, array $connection): array {
+        $apiurl = trim($apiurl);
         $host = parse_url($apiurl, PHP_URL_HOST);
+        if (!is_string($host) && !str_contains($apiurl, '://')) {
+            $host = parse_url('//' . $apiurl, PHP_URL_HOST);
+        }
         $details = [
-            'environment' => is_string($host) ? strtolower($host) : null,
+            'environment' => is_string($host) && !preg_match('/\s/', $host) ? strtolower($host) : null,
             'workspace' => $connection['workspace']['name'] ?? null,
             'client' => $connection['client']['identifier'] ?? null,
         ];

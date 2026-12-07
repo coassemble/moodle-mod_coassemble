@@ -34,8 +34,12 @@ final class client_test extends \basic_testcase {
             'https://api.example.test' => ['environment' => 'api.example.test'],
             'HTTPS://API.EXAMPLE.TEST:8443/nested/path/' => ['environment' => 'api.example.test'],
             'http://[::1]:8080/' => ['environment' => '[::1]'],
+            'api.example.test' => ['environment' => 'api.example.test'],
+            '  API.EXAMPLE.TEST:8443/path  ' => ['environment' => 'api.example.test'],
             '/relative/path' => [],
             'https://api.example.test:99999' => [],
+            'api.example.test:99999/path' => [],
+            'not a URL' => [],
             '' => [],
         ];
         foreach ($cases as $apiurl => $expected) {
