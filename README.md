@@ -116,10 +116,10 @@ site; they cannot detect references from another site or the Coassemble web app.
 ## Learner delivery
 
 Moodle embeds the Headless course player using a signed URL it requests for each
-learner. The activity uses Headless tracking for grades and completion. Teachers
-can export a SCORM package from **Manage content**. Hosted SCORM packages appear
-as unavailable items in the course library. A separate Author guide will cover
-SCORM package behavior.
+learner. The activity uses Headless tracking for grades and completion. The
+Moodle activity does not run SCORM packages. Teachers can export a SCORM package
+from **Manage content**. Hosted SCORM packages appear as unavailable items in the
+course library. A separate Author guide will cover SCORM package behavior.
 
 ### When tracking syncs
 
@@ -136,9 +136,10 @@ SCORM package behavior.
   course and applies results for enrolled learners. The **Progress report**
   respects Moodle groups, groupings, and the teacher's permissions.
 
-Moodle stores the results in `coassemble_track`. It keeps the highest progress
-and quiz score it has received. Later attempts cannot clear a recorded
-completion or turn a recorded pass into a fail.
+Moodle stores the results in `coassemble_track`. When syncs run one after
+another, each sync keeps the higher of the incoming and stored values for
+progress and quiz score. It also preserves any completion or pass already
+recorded.
 
 ### Grades and activity completion
 
@@ -148,9 +149,6 @@ completion or turn a recorded pass into a fail.
 | **Quiz score** | Moodle scales the reported quiz score to the activity's maximum grade. A course without a scored quiz never supplies that grade, so learners cannot meet **Receive a grade** with this method. |
 | **Student must complete the Coassemble course** | Moodle uses the mirrored Coassemble completion flag. |
 | **Passing grade** | Moodle compares the activity grade with its **Grade to pass**. The Coassemble quiz pass mark and mirrored pass flag do not determine this Moodle condition. |
-
-On Moodle 5.3.2, enabling **Passing grade** can cause the activity page to
-show a coding error. The **Any grade** option opens normally.
 
 ## Collections
 
