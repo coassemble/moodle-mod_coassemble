@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Teacher content management: publish, revert, duplicate, delete, restore, SCORM export.
+ * Teacher content management: publish, duplicate, unlink, delete, SCORM export.
  *
  * @package   mod_coassemble
  * @copyright 2026 Coassemble
@@ -54,15 +54,27 @@ if ($action !== '') {
     if ((int) $instance->coassemblecourseid !== $expectedcourseid) {
         redirect($PAGE->url, get_string('error_coursechanged', 'mod_coassemble'), null, \core\output\notification::NOTIFY_ERROR);
     }
-    if (in_array($action, ['delete', 'unlink', 'duplicate'], true) && !$confirmed) {
+    $confirmmessage = '';
+    if (!$confirmed) {
+        if ($action === 'publish') {
+            $learners = coassemble_count_learners_with_progress((int) $instance->id);
+            if ($learners > 0) {
+                $key = $learners === 1 ? 'manage_publish_confirm_singular' : 'manage_publish_confirm';
+                $confirmmessage = get_string($key, 'mod_coassemble', $learners);
+            }
+        } else if (in_array($action, ['delete', 'unlink', 'duplicate'], true)) {
+            $confirmmessage = get_string('manage_' . $action . '_confirm', 'mod_coassemble');
+        }
+    }
+    if ($confirmmessage !== '') {
         echo $OUTPUT->header();
         echo $OUTPUT->confirm(
-            get_string('manage_' . $action . '_confirm', 'mod_coassemble'),
+            $confirmmessage,
             new single_button(
                 new moodle_url('/mod/coassemble/manage.php', [
                 'id' => $id, 'action' => $action, 'confirmed' => 1, 'remoteid' => $expectedcourseid,
                 ]),
-                get_string('continue'),
+                $action === 'publish' ? get_string('manage_publish', 'mod_coassemble') : get_string('continue'),
                 'post'
             ),
             $PAGE->url
@@ -74,6 +86,10 @@ if ($action !== '') {
     \mod_coassemble\local\course_metadata::invalidate($courseid);
     try {
         switch ($action) {
+            case 'publish':
+                $client->publish_course($courseid);
+                redirect($PAGE->url, get_string('manage_publish_ok', 'mod_coassemble'));
+                break;
             case 'duplicate':
                 $dup = $client->duplicate_course($courseid, [
                     'identifier' => $identifier,
@@ -220,6 +236,9 @@ $buttons = [];
 $flows = [];
 if (!empty($instance->coassemblecourseid)) {
     $actions = ['duplicate', 'unlink', 'refresh', 'scorm'];
+    if ($remote && (empty($remote['published']) || !empty($remote['revision']))) {
+        array_unshift($actions, 'publish');
+    }
     if (in_array($instance->linkmode, ['created', 'copied'], true) && !$otheruses) {
         $actions[] = 'delete';
     }
