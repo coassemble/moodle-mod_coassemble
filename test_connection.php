@@ -50,6 +50,9 @@ if (!empty($result['ok'])) {
         echo html_writer::tag('p', s($result['authoring_message']));
     }
     echo html_writer::tag('p', get_string('connection_authoring_note', 'mod_coassemble'));
+    foreach ($result['details'] as $name => $value) {
+        echo html_writer::tag('p', get_string('connection_' . $name, 'mod_coassemble', s($value)));
+    }
 } else {
     echo $OUTPUT->notification($result['message'], 'error');
     if (!empty($result['list_ok']) && empty($result['authoring_ok'])) {
