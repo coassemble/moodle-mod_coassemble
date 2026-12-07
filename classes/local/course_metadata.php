@@ -75,6 +75,31 @@ class course_metadata {
     }
 
     /**
+     * Whether the learner-facing course has a scored quiz, or null if unknown.
+     *
+     * @param array $course Headless course detail
+     * @return bool|null
+     */
+    public static function scored_quiz_status(array $course): ?bool {
+        if (
+            ($course['type'] ?? null) !== 'standard'
+            || ($course['legacy'] ?? null) !== false
+            || !is_array($course['screens'] ?? null)
+            || !empty($course['revision'])
+        ) {
+            return null;
+        }
+        $hasscoredquiz = false;
+        foreach ($course['screens'] as $screen) {
+            if (!is_bool($screen['scored'] ?? null)) {
+                return null;
+            }
+            $hasscoredquiz = $hasscoredquiz || $screen['scored'];
+        }
+        return $hasscoredquiz;
+    }
+
+    /**
      * Expire a course summary after a local content update.
      *
      * @param int $courseid Remote course id

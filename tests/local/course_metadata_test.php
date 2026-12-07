@@ -27,6 +27,22 @@ namespace mod_coassemble\local;
  */
 final class course_metadata_test extends \advanced_testcase {
     /**
+     * Only complete screen metadata for the learner-facing outline establishes quiz status.
+     */
+    public function test_scored_quiz_status(): void {
+        $published = ['type' => 'standard', 'legacy' => false, 'published' => '2026-09-22'];
+        $unscored = ['screens' => [['scored' => false]]];
+        $scored = ['screens' => [['scored' => false], ['scored' => true, 'passingGrade' => 75]]];
+
+        $this->assertNull(course_metadata::scored_quiz_status($published));
+        $this->assertNull(course_metadata::scored_quiz_status($published + ['screens' => [['passingGrade' => 75]]]));
+        $this->assertFalse(course_metadata::scored_quiz_status($published + $unscored));
+        $this->assertTrue(course_metadata::scored_quiz_status($published + $scored));
+        $this->assertNull(course_metadata::scored_quiz_status($published + $scored + ['revision' => 1]));
+        $this->assertNull(course_metadata::scored_quiz_status($published + $unscored + ['revision' => 1]));
+    }
+
+    /**
      * Repeated ids and page loads reuse the same summary until invalidated.
      */
     public function test_cache_and_invalidation(): void {
