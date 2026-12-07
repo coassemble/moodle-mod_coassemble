@@ -27,6 +27,42 @@ namespace mod_coassemble\api;
  */
 final class client_test extends \basic_testcase {
     /**
+     * The environment is the URL host, when available.
+     */
+    public function test_connection_details_environment(): void {
+        $cases = [
+            'https://api.example.test' => ['environment' => 'api.example.test'],
+            'HTTPS://API.EXAMPLE.TEST:8443/nested/path/' => ['environment' => 'api.example.test'],
+            'http://[::1]:8080/' => ['environment' => '[::1]'],
+            '/relative/path' => [],
+            'https://api.example.test:99999' => [],
+            '' => [],
+        ];
+        foreach ($cases as $apiurl => $expected) {
+            $this->assertSame($expected, client::connection_details($apiurl, []));
+        }
+    }
+
+    /**
+     * Workspace and client appear only when the response supplies a value.
+     */
+    public function test_connection_details_response(): void {
+        $apiurl = 'https://api.example.test';
+        $environment = ['environment' => 'api.example.test'];
+        $workspace = ['workspace' => ['name' => 'Example workspace']];
+        $expected = $environment + ['workspace' => 'Example workspace'];
+
+        $this->assertSame(
+            $expected + ['client' => 'example-client'],
+            client::connection_details($apiurl, $workspace + ['client' => ['identifier' => 'example-client']])
+        );
+        foreach ([[], ['client' => null], ['client' => []], ['client' => ['identifier' => '']]] as $response) {
+            $this->assertSame($expected, client::connection_details($apiurl, $workspace + $response));
+        }
+        $this->assertSame($environment, client::connection_details($apiurl, ['workspace' => ['id' => 1]]));
+    }
+
+    /**
      * Pasted keys are normalised to the full COASSEMBLE:{workspace}:{secret} form.
      */
     public function test_normalise_apikey(): void {

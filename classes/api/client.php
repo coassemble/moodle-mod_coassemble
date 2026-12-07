@@ -146,6 +146,13 @@ class client {
             ];
         }
 
+        $connection = [];
+        try {
+            $connection = $this->get_connection();
+        } catch (\Throwable $e) {
+            \mod_coassemble\local\diagnostics::log($e, 'client');
+        }
+
         return [
             'ok' => true,
             'message' => get_string('connection_ok', 'mod_coassemble'),
@@ -153,6 +160,7 @@ class client {
             'authoring_ok' => true,
             'coursecount' => $count,
             'authoring_message' => $authoringmessage,
+            'details' => self::connection_details($this->apiurl, $connection),
         ];
     }
 
@@ -383,11 +391,28 @@ class client {
     /**
      * Workspace, plan, key and connection details for this API key.
      *
-     * @return array {workspace, plan, key, connection}
+     * @return array Workspace, plan, key, connection and optional client data.
      */
     public function get_connection() {
         $result = $this->request('GET', self::API_BASE . '/connection');
         return is_array($result) ? $result : [];
+    }
+
+    /**
+     * Select the available connection details for display.
+     *
+     * @param string $apiurl Configured API base URL.
+     * @param array $connection Connection response, or an empty array if unavailable.
+     * @return array Detail names mapped to non-empty values.
+     */
+    public static function connection_details(string $apiurl, array $connection): array {
+        $host = parse_url($apiurl, PHP_URL_HOST);
+        $details = [
+            'environment' => is_string($host) ? strtolower($host) : null,
+            'workspace' => $connection['workspace']['name'] ?? null,
+            'client' => $connection['client']['identifier'] ?? null,
+        ];
+        return array_filter($details, static fn($value) => is_string($value) && trim($value) !== '');
     }
 
     /**
