@@ -155,11 +155,28 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
     };
 
     /**
+     * Find the fixed or sticky ancestor of an element, if any.
+     *
+     * @param {Element|null} el
+     * @return {Element|null}
+     */
+    const pinnedAncestor = (el) => {
+        for (; el && el !== document.body; el = el.parentElement) {
+            const position = window.getComputedStyle(el).position;
+            if (position === 'fixed' || position === 'sticky') {
+                return el;
+            }
+        }
+        return null;
+    };
+
+    /**
      * Keep the iframe sized to the viewport left by the Moodle page chrome.
      *
-     * Publishes the chrome above the iframe plus the in-flow space between it and
-     * the page footer as --coassemble-embed-offset, which styles.css subtracts
-     * from the viewport height.
+     * Publishes the chrome above the iframe plus the larger of the in-flow space
+     * down to the page footer and any fixed or sticky bar covering the bottom of
+     * the viewport as --coassemble-embed-offset, which styles.css subtracts from
+     * the viewport height.
      *
      * @param {HTMLIFrameElement} iframe
      */
@@ -170,19 +187,41 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                 scrolled += el.scrollTop;
             }
             // Measure with the frame taller than any block column beside it, so the
-            // gap to the footer is only the chrome below the frame. Nothing paints
-            // between these synchronous style changes.
+            // gap to the footer is only the chrome below the frame, and anything hit
+            // over the frame at the bottom of the viewport is an overlay. Nothing
+            // paints between these synchronous style changes.
             iframe.style.height = '100000px';
             const box = iframe.getBoundingClientRect();
             const footer = document.getElementById('page-footer');
             const below = footer ? Math.max(0, footer.getBoundingClientRect().top - box.bottom) : 0;
+            // Walk up through stacked bars such as the activity navigation footer.
+            // Overlays taller than half the viewport, such as an open drawer, are
+            // not bars and do not count.
+            const x = box.left + box.width / 2;
+            let usableBottom = window.innerHeight;
+            for (let i = 0; i < 5; i++) {
+                const hit = document.elementFromPoint(x, usableBottom - 1);
+                const bar = hit === iframe ? null : pinnedAncestor(hit);
+                const barBox = bar ? bar.getBoundingClientRect() : null;
+                if (!barBox || barBox.top >= usableBottom || barBox.height > window.innerHeight / 2) {
+                    break;
+                }
+                usableBottom = barBox.top;
+            }
             iframe.style.height = '';
-            iframe.style.setProperty('--coassemble-embed-offset', Math.ceil(box.top + scrolled + below) + 'px');
+            const reserve = Math.max(below, window.innerHeight - usableBottom);
+            iframe.style.setProperty('--coassemble-embed-offset', Math.ceil(box.top + scrolled + reserve) + 'px');
         };
         // Refit on the next frame so the observer never resizes what it observes mid-callback.
         const observer = new ResizeObserver(() => window.requestAnimationFrame(fit));
         observer.observe(iframe.closest('.coassemble-player-layout') || iframe.parentElement);
         window.addEventListener('resize', fit);
+        // Bars such as Moodle's sticky footer slide in after the first fit.
+        document.addEventListener('transitionend', (e) => {
+            if (pinnedAncestor(e.target)) {
+                fit();
+            }
+        });
         document.fonts.ready.then(fit).catch(() => null);
     };
 
