@@ -85,5 +85,31 @@ final class custom_completion_test extends \advanced_testcase {
         $this->assertSame(['completioncourse'], custom_completion::get_defined_custom_rules());
         $this->assertArrayHasKey('completioncourse', $completion->get_custom_rule_descriptions());
         $this->assertContains('completioncourse', $completion->get_sort_order());
+        $this->assertContains('completionpassgrade', $completion->get_sort_order());
+    }
+
+    /**
+     * Moodle can render the completion details when Passing grade is enabled.
+     */
+    public function test_passing_grade_completion_details(): void {
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course(['enablecompletion' => 1]);
+        $instance = $this->getDataGenerator()->create_module('coassemble', [
+            'course' => $course->id,
+            'grade' => 100,
+            'gradepass' => 60,
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completioncourse' => 1,
+            'completionusegrade' => 1,
+            'completionpassgrade' => 1,
+        ]);
+        $user = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($user->id, $course->id, 'student');
+
+        $cm = get_fast_modinfo($course, $user->id)->get_cm($instance->cmid);
+        $details = \core_completion\cm_completion_details::get_instance($cm, (int) $user->id)->get_details();
+
+        $this->assertArrayHasKey('completionpassgrade', $details);
     }
 }

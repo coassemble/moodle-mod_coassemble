@@ -150,8 +150,6 @@ recorded.
 | **Student must complete the Coassemble course** | Moodle uses the mirrored Coassemble completion flag. |
 | **Passing grade** | Moodle compares the activity grade with its **Grade to pass**. The Coassemble quiz pass mark and mirrored pass flag do not determine this Moodle condition. |
 
-On the tested Moodle 5.3.2 site, enabling **Passing grade** prevented the Coassemble activity page from loading. Until a fix is available, use **Receive a grade** with **Any grade** or the Coassemble completion rule.
-
 ## Collections
 
 - Existing activity `collectionid` values use `view.php?id=<cmid>&mode=collection`.

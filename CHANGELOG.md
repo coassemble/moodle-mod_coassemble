@@ -14,6 +14,9 @@
 - Ask teachers to confirm publishing from Manage content when learners have
   started or completed the activity. The confirmation shows the learner count.
 
+### Fixed
+- Load the activity page when Passing grade completion is enabled.
+
 ### Docs
 - Document Headless tracking sync, grade methods and completion in the README.
 
