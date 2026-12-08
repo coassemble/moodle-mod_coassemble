@@ -24,8 +24,6 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-$string['agent_error'] = 'Coassemble could not complete course creation. Return to the activity and try again.';
-$string['agent_iframe_title'] = 'Coassemble AI Course Creator';
 $string['authoringnote'] = 'After you save this activity, open it to launch the Coassemble builder and create your learning object. Learner delivery is available only once a course is linked.';
 $string['backtoactivity'] = 'Back to activity';
 $string['backtocourse'] = 'Back to course';

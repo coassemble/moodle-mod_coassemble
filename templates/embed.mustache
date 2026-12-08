@@ -24,7 +24,6 @@
     * title - Accessible iframe title
     * allow - Browser permission policy
     * shellclass - Optional layout modifier
-    * defer - Wait for the message handler before loading the iframe
     * resolve - Whether to render the recovery form
     * resolveurl, cmid, sesskey - Recovery form fields
 
@@ -39,8 +38,7 @@
 }}
 <div id="coassemble-session-status" class="coassemble-session-status" role="status" aria-live="polite" aria-atomic="true"></div>
 <div class="coassemble-embed-shell {{shellclass}}">
-    <iframe id="coassemble-embed-frame" {{#defer}}data-src="{{url}}"{{/defer}}{{^defer}}src="{{url}}"{{/defer}}
-        class="coassemble-embed-iframe"
+    <iframe id="coassemble-embed-frame" src="{{url}}" class="coassemble-embed-iframe"
         allow="{{allow}}" allowfullscreen title="{{title}}"></iframe>
 </div>
 {{#resolve}}
