@@ -27,6 +27,21 @@ namespace mod_coassemble\api;
  */
 final class client_test extends \basic_testcase {
     /**
+     * An open agent can hand off until its renewal limit, even after the original token expires.
+     */
+    public function test_agent_embed_lifetime_accounts_for_renewals(): void {
+        $firstissued = 1700000000;
+        $expiry = $firstissued + 3 * HOURSECS;
+        $claims = base64_encode(json_encode(['firstIat' => $firstissued, 'exp' => $expiry]));
+        $payload = rtrim(strtr($claims, '+/', '-_'), '=');
+        $url = "https://example.test/embed/header.$payload.signature";
+
+        $this->assertFalse(client::agent_embed_lifetime_elapsed($url, $expiry + 1));
+        $this->assertFalse(client::agent_embed_lifetime_elapsed($url, $firstissued + DAYSECS - 1));
+        $this->assertTrue(client::agent_embed_lifetime_elapsed($url, $firstissued + DAYSECS));
+    }
+
+    /**
      * The environment is the URL host, when available.
      */
     public function test_connection_details_environment(): void {

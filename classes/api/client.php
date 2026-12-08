@@ -257,6 +257,20 @@ class client {
     }
 
     /**
+     * Check whether a launched agent has reached Coassemble's renewal limit.
+     *
+     * An open agent can renew past the original token's exp, up to 24 hours from firstIat.
+     *
+     * @param string $url Agent URL received from Coassemble
+     * @param int $now Unix timestamp
+     * @return bool Whether the launch can no longer hand off a course
+     */
+    public static function agent_embed_lifetime_elapsed(string $url, int $now): bool {
+        $firstissued = self::embed_claims($url)['firstIat'] ?? null;
+        return is_int($firstissued) && $now >= $firstissued + DAYSECS;
+    }
+
+    /**
      * Confirm that Coassemble issued a builder handoff for the launched agent and course.
      *
      * @param string $agenturl Agent URL received by Moodle from the API

@@ -256,9 +256,13 @@ if ($mode === 'edit') {
             $embed = ['url' => $client->issue_agent_embed($body)];
             $agentlaunch = bin2hex(random_bytes(16));
             $launches = $SESSION->coassembleagent[$cm->id] ?? [];
-            $launches = is_array($launches) ? $launches : [];
+            $now = time();
+            $launches = array_filter(
+                is_array($launches) ? $launches : [],
+                static fn(string $url): bool => !\mod_coassemble\api\client::agent_embed_lifetime_elapsed($url, $now)
+            );
             $launches[$agentlaunch] = $embed['url'];
-            $SESSION->coassembleagent[$cm->id] = array_slice($launches, -10, null, true);
+            $SESSION->coassembleagent[$cm->id] = $launches;
         } else if (!$hascourse) {
             $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
             $lock = $factory->get_lock('activity:' . $instance->id, 10);
