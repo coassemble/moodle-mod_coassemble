@@ -52,6 +52,8 @@ class update_course extends \core_external\external_api {
             'cmid' => new \core_external\external_value(PARAM_INT, 'Course module id'),
             'courseid' => new \core_external\external_value(PARAM_INT, 'Coassemble course id reported by the builder'),
             'title' => new \core_external\external_value(PARAM_TEXT, 'Coassemble course title', VALUE_DEFAULT, ''),
+            'builderurl' => new \core_external\external_value(PARAM_URL, 'Agent handoff builder URL', VALUE_DEFAULT, ''),
+            'agentlaunch' => new \core_external\external_value(PARAM_ALPHANUM, 'Moodle agent launch key', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -61,19 +63,31 @@ class update_course extends \core_external\external_api {
      * @param int $cmid Course module id
      * @param int $courseid Coassemble course id
      * @param string $title Coassemble course title
+     * @param string $builderurl Signed builder URL for an agent handoff
+     * @param string $agentlaunch Key for the agent page reporting the handoff
      * @return array {courseid: int}
      */
-    public static function execute(int $cmid, int $courseid, string $title = ''): array {
-        global $DB;
+    public static function execute(
+        int $cmid,
+        int $courseid,
+        string $title = '',
+        string $builderurl = '',
+        string $agentlaunch = ''
+    ): array {
+        global $DB, $SESSION;
 
         [
             'cmid' => $cmid,
             'courseid' => $courseid,
             'title' => $title,
+            'builderurl' => $builderurl,
+            'agentlaunch' => $agentlaunch,
         ] = self::validate_parameters(self::execute_parameters(), [
             'cmid' => $cmid,
             'courseid' => $courseid,
             'title' => $title,
+            'builderurl' => $builderurl,
+            'agentlaunch' => $agentlaunch,
         ]);
 
         $cm = get_coursemodule_from_id('coassemble', $cmid, 0, false, MUST_EXIST);
@@ -81,14 +95,45 @@ class update_course extends \core_external\external_api {
         self::validate_context($context);
         require_capability('mod/coassemble:author', $context);
 
-        $instance = $DB->get_record('coassemble', ['id' => $cm->instance], '*', MUST_EXIST);
-        if (!empty($instance->coassemblecourseid) && (int) $instance->coassemblecourseid !== $courseid) {
-            throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
+        $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
+        $lock = $factory->get_lock('activity:' . $cm->instance, 10);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
         }
-        if (empty($instance->coassemblecourseid) && $instance->flow === 'existing') {
-            throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
+        $courselock = null;
+        try {
+            $instance = $DB->get_record('coassemble', ['id' => $cm->instance], '*', MUST_EXIST);
+            $linked = (int) $instance->coassemblecourseid;
+            if ($linked ? $linked !== $courseid : ($instance->flow === 'existing' && $builderurl === '')) {
+                throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
+            }
+            $linkmode = null;
+            if (!$linked && $builderurl !== '') {
+                $agenturl = $SESSION->coassembleagent[$cm->id][$agentlaunch] ?? '';
+                if ($agenturl === '') {
+                    throw new \moodle_exception('agent_error', 'mod_coassemble');
+                }
+                $client = new \mod_coassemble\api\client();
+                $client->verify_agent_handoff($agenturl, $builderurl, $courseid);
+                $courselock = $factory->get_lock('course:' . $courseid, 10);
+                if (!$courselock) {
+                    throw new \moodle_exception('locktimeout');
+                }
+                if ($DB->record_exists('coassemble', ['coassemblecourseid' => $courseid])) {
+                    throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
+                }
+                $linkmode = 'created';
+            }
+            $instance = \mod_coassemble\local\course_link::persist($instance, $courseid, $title, $linkmode);
+            if ($builderurl !== '') {
+                unset($SESSION->coassembleagent[$cm->id]);
+            }
+        } finally {
+            if ($courselock) {
+                $courselock->release();
+            }
+            $lock->release();
         }
-        $instance = \mod_coassemble\local\course_link::persist($instance, $courseid, $title);
 
         return ['courseid' => (int) $instance->coassemblecourseid];
     }

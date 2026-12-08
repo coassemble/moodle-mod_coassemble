@@ -26,7 +26,7 @@ This plugin communicates with the **Coassemble** platform (an external, paid ser
 Data sent to Coassemble when users interact with an activity:
 
 - A **pseudonymous user identifier** derived from the Moodle user id and a site hash (`moodle:<sitehash>:<userid>`) — no username or email is included in the identifier.
-- For **authoring sessions only** (`action: edit`), the author's display name and profile picture URL for in-session presence. Learner course and collection views omit both fields.
+- For **authoring sessions only**, the author's display name and profile picture URL for in-session presence. Learner course and collection views omit both fields.
 - A **tenant identifier** derived from this Moodle site (one Coassemble tenant per site).
 
 **Connect Coassemble** (optional, administrators only) sets up the API key without copying it:
@@ -92,6 +92,10 @@ On a dedicated Coassemble server, set **API base URL** to the server's API addre
 2. **Save and display** opens the selected **Start from scratch**, **Generate with AI**,
    or **Use an existing course** flow directly. New content uses Builder 2. Opening
    an unlinked activity without saving offers creation choices before creating a draft.
+   **Generate with AI** opens the AI Course Creator, where you can upload documents
+   or a SCORM package if your workspace includes SCORM conversion. Moodle links the
+   new course and opens it in the builder. Closing the AI Course Creator before
+   creating the course leaves the activity unlinked.
 3. The existing-course path opens a native Moodle library with title search and
    paging. Legacy courses and hosted SCORM packages are visible but unavailable.
 4. Select **Use this course** to share the original, or **Make a copy** for a separate
@@ -119,7 +123,8 @@ Moodle embeds the Headless course player using a signed URL it requests for each
 learner. The activity uses Headless tracking for grades and completion. The
 Moodle activity does not run SCORM packages. Teachers can export a SCORM package
 from **Manage content**. Hosted SCORM packages appear as unavailable items in the
-course library. A separate Author guide will cover SCORM package behavior.
+course library. Use **Generate with AI** to convert a SCORM package into a
+Coassemble course that learners can open in the Headless player.
 
 ### When tracking syncs
 

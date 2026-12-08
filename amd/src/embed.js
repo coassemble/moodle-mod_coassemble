@@ -240,11 +240,66 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
         }
         fitToViewport(iframe);
         const statusEl = config.statusElId ? document.getElementById(config.statusElId) : null;
-        const strings = Str.get_strings([
+        const requests = [
             {key: 'session_error', component: 'mod_coassemble'},
             {key: 'session_expired', component: 'mod_coassemble'},
-        ]).then(messages => ({error: messages[0], expired: messages[1]}));
+        ];
+        let mode = config.mode;
+        let linking = false;
+        if (mode === 'agent') {
+            requests.push(
+                {key: 'agent_error', component: 'mod_coassemble'},
+                {key: 'builder_iframe_title', component: 'mod_coassemble'}
+            );
+        }
+        const strings = Str.get_strings(requests).then(([error, expired, agentError, builderTitle]) => ({
+            error, expired, agentError, builderTitle,
+        }));
         strings.catch(Notification.exception);
+
+        const showAgentError = () => {
+            strings.then(messages => setStatus(statusEl, messages.agentError, 'error')).catch(Notification.exception);
+        };
+
+        const handoff = async(payload) => {
+            linking = true;
+            try {
+                const {courseId, builderEmbedUrl} = payload;
+                const url = new URL(builderEmbedUrl);
+                if (!Number.isSafeInteger(courseId) || courseId <= 0 || url.origin !== config.expectedOrigin
+                    || !['https:', 'http:'].includes(url.protocol) || url.username || url.password) {
+                    showAgentError();
+                    return;
+                }
+                await Ajax.call([{
+                    methodname: 'mod_coassemble_update_course',
+                    args: {cmid: config.cmid, courseid: courseId, builderurl: url.href, agentlaunch: config.agentLaunch},
+                }])[0];
+                mode = 'edit';
+                iframe.src = url.href;
+                if (statusEl) {
+                    statusEl.textContent = '';
+                }
+                strings.then(messages => iframe.setAttribute('title', messages.builderTitle)).catch(Notification.exception);
+            } catch (e) {
+                showAgentError();
+            } finally {
+                linking = false;
+            }
+        };
+
+        const handleAgentEvent = (payload) => {
+            if (linking) {
+                return;
+            }
+            if (payload.event === 'close') {
+                window.location.href = config.backUrl;
+            } else if (payload.event === 'error') {
+                showAgentError();
+            } else if (payload.mode === 'handoff' && ['course-created', 'handoff-timeout'].includes(payload.event)) {
+                handoff(payload);
+            }
+        };
 
         const onMessage = (event) => {
             if (config.expectedOrigin && event.origin !== config.expectedOrigin) {
@@ -259,7 +314,9 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                 return;
             }
 
-            if (payload.type === 'back') {
+            if (mode === 'agent' && payload.type === 'agent') {
+                handleAgentEvent(payload);
+            } else if (payload.type === 'back' && !linking) {
                 const resolveForm = config.resolveFormId ? document.getElementById(config.resolveFormId) : null;
                 if (resolveForm) {
                     resolveForm.requestSubmit();
@@ -268,14 +325,17 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                 }
             } else if (payload.type === 'session') {
                 strings.then(messages => handleSessionEvent(payload, statusEl, messages)).catch(Notification.exception);
-            } else if (payload.type === 'course' && config.mode === 'edit' && config.persistCourse) {
+            } else if (payload.type === 'course' && mode === 'edit' && config.persistCourse) {
                 handleCourseEditEvent(payload, config);
-            } else if (payload.type === 'course' && config.mode === 'view' && config.syncProgress) {
+            } else if (payload.type === 'course' && mode === 'view' && config.syncProgress) {
                 handleCourseViewEvent(payload, config);
             }
         };
 
         window.addEventListener('message', onMessage);
+        if (mode === 'agent') {
+            iframe.src = iframe.dataset.src;
+        }
     };
 
     return {init};
