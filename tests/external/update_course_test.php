@@ -65,16 +65,19 @@ final class update_course_test extends \advanced_testcase {
     }
 
     /**
-     * An author cannot claim a course as created without launching the agent.
+     * An author cannot claim a course as created using a launch key from another page.
      */
     public function test_agent_handoff_requires_a_launch(): void {
+        global $SESSION;
         $this->resetAfterTest();
         $this->setAdminUser();
-        [, , $cm] = $this->setup_activity();
+        [, $instance, $cm] = $this->setup_activity();
+        \mod_coassemble\local\course_link::unlink($instance);
+        $SESSION->coassembleagent[$cm->id] = ['otherpage' => 'https://example.com/embed/agent'];
 
         $this->expectException(\moodle_exception::class);
         $this->expectExceptionMessage(get_string('agent_error', 'mod_coassemble'));
-        update_course::execute((int) $cm->id, 456, '', 'https://example.com/embed/builder');
+        update_course::execute((int) $cm->id, 456, '', 'https://example.com/embed/builder', 'unknownpage');
     }
 
     /**

@@ -53,6 +53,7 @@ class update_course extends \core_external\external_api {
             'courseid' => new \core_external\external_value(PARAM_INT, 'Coassemble course id reported by the builder'),
             'title' => new \core_external\external_value(PARAM_TEXT, 'Coassemble course title', VALUE_DEFAULT, ''),
             'builderurl' => new \core_external\external_value(PARAM_URL, 'Agent handoff builder URL', VALUE_DEFAULT, ''),
+            'agentlaunch' => new \core_external\external_value(PARAM_ALPHANUM, 'Moodle agent launch key', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -63,9 +64,16 @@ class update_course extends \core_external\external_api {
      * @param int $courseid Coassemble course id
      * @param string $title Coassemble course title
      * @param string $builderurl Signed builder URL for an agent handoff
+     * @param string $agentlaunch Key for the agent page reporting the handoff
      * @return array {courseid: int}
      */
-    public static function execute(int $cmid, int $courseid, string $title = '', string $builderurl = ''): array {
+    public static function execute(
+        int $cmid,
+        int $courseid,
+        string $title = '',
+        string $builderurl = '',
+        string $agentlaunch = ''
+    ): array {
         global $DB, $SESSION;
 
         [
@@ -73,11 +81,13 @@ class update_course extends \core_external\external_api {
             'courseid' => $courseid,
             'title' => $title,
             'builderurl' => $builderurl,
+            'agentlaunch' => $agentlaunch,
         ] = self::validate_parameters(self::execute_parameters(), [
             'cmid' => $cmid,
             'courseid' => $courseid,
             'title' => $title,
             'builderurl' => $builderurl,
+            'agentlaunch' => $agentlaunch,
         ]);
 
         $cm = get_coursemodule_from_id('coassemble', $cmid, 0, false, MUST_EXIST);
@@ -94,12 +104,12 @@ class update_course extends \core_external\external_api {
         try {
             $instance = $DB->get_record('coassemble', ['id' => $cm->instance], '*', MUST_EXIST);
             $linked = (int) $instance->coassemblecourseid;
-            if ($linked ? $linked !== $courseid : $instance->flow === 'existing') {
+            if ($linked ? $linked !== $courseid : ($instance->flow === 'existing' && $builderurl === '')) {
                 throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
             }
             $linkmode = null;
             if (!$linked && $builderurl !== '') {
-                $agenturl = $SESSION->coassembleagent[$cm->id] ?? '';
+                $agenturl = $SESSION->coassembleagent[$cm->id][$agentlaunch] ?? '';
                 if ($agenturl === '' || \coassemble_embed_origin($builderurl) !== \coassemble_embed_origin($agenturl)) {
                     throw new \moodle_exception('agent_error', 'mod_coassemble');
                 }

@@ -273,18 +273,31 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
                 }
                 await Ajax.call([{
                     methodname: 'mod_coassemble_update_course',
-                    args: {cmid: config.cmid, courseid: courseId, builderurl: url.href},
+                    args: {cmid: config.cmid, courseid: courseId, builderurl: url.href, agentlaunch: config.agentLaunch},
                 }])[0];
                 mode = 'edit';
                 iframe.src = url.href;
                 if (statusEl) {
                     statusEl.textContent = '';
                 }
-                strings.then(messages => { iframe.title = messages.builderTitle; }).catch(Notification.exception);
+                strings.then(messages => iframe.setAttribute('title', messages.builderTitle)).catch(Notification.exception);
             } catch (e) {
                 showAgentError();
             } finally {
                 linking = false;
+            }
+        };
+
+        const handleAgentEvent = (payload) => {
+            if (linking) {
+                return;
+            }
+            if (payload.event === 'close') {
+                window.location.href = config.backUrl;
+            } else if (payload.event === 'error') {
+                showAgentError();
+            } else if (payload.mode === 'handoff' && ['course-created', 'handoff-timeout'].includes(payload.event)) {
+                handoff(payload);
             }
         };
 
@@ -302,16 +315,7 @@ define(['core/ajax', 'core/notification', 'core/str'], function(Ajax, Notificati
             }
 
             if (mode === 'agent' && payload.type === 'agent') {
-                if (linking) {
-                    return;
-                }
-                if (payload.event === 'close') {
-                    window.location.href = config.backUrl;
-                } else if (payload.event === 'error') {
-                    showAgentError();
-                } else if (payload.mode === 'handoff' && ['course-created', 'handoff-timeout'].includes(payload.event)) {
-                    handoff(payload);
-                }
+                handleAgentEvent(payload);
             } else if (payload.type === 'back' && !linking) {
                 const resolveForm = config.resolveFormId ? document.getElementById(config.resolveFormId) : null;
                 if (resolveForm) {

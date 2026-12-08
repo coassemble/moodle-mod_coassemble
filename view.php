@@ -29,7 +29,7 @@ require(__DIR__ . '/../../config.php');
 require_once(__DIR__ . '/lib.php');
 
 $id = required_param('id', PARAM_INT);
-$mode = optional_param('mode', '', PARAM_ALPHA); // One of: edit, view, create or collection.
+$mode = optional_param('mode', '', PARAM_ALPHA);
 $flow = optional_param('flow', null, PARAM_ALPHANUMEXT);
 $resolve = optional_param('resolve', 0, PARAM_BOOL);
 
@@ -63,6 +63,9 @@ if ($mode === '') {
 
 if ($mode === 'create') {
     $mode = 'edit';
+}
+if ($mode === 'choose' && $hascourse) {
+    $mode = 'view';
 }
 
 $selectedflow = $flow ?? (string) $instance->flow;
@@ -247,10 +250,15 @@ if ($mode === 'edit') {
         $body['options']['language'] = $instance->language;
     }
 
+    $agentlaunch = '';
     try {
         if ($isagent) {
             $embed = ['url' => $client->issue_agent_embed($body)];
-            $SESSION->coassembleagent[$cm->id] = $embed['url'];
+            $agentlaunch = bin2hex(random_bytes(16));
+            $launches = $SESSION->coassembleagent[$cm->id] ?? [];
+            $launches = is_array($launches) ? $launches : [];
+            $launches[$agentlaunch] = $embed['url'];
+            $SESSION->coassembleagent[$cm->id] = array_slice($launches, -10, null, true);
         } else if (!$hascourse) {
             $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
             $lock = $factory->get_lock('activity:' . $instance->id, 10);
@@ -282,15 +290,16 @@ if ($mode === 'edit') {
         exit;
     }
 
-    $backurl = new moodle_url('/mod/coassemble/view.php', ['id' => $cm->id]);
-    if (!$isagent) {
-        $backurl->param('mode', 'view');
+    $backurl = new moodle_url('/mod/coassemble/view.php', ['id' => $cm->id, 'mode' => $isagent ? 'choose' : 'view']);
+    if ($isagent) {
+        $backurl->param('flow', '');
     }
     $resolveform = !$hascourse && !$isagent;
     $PAGE->requires->js_call_amd('mod_coassemble/embed', 'init', [[
         'iframeId' => 'coassemble-embed-frame',
         'expectedOrigin' => coassemble_embed_origin($embed['url']),
         'mode' => $isagent ? 'agent' : 'edit',
+        'agentLaunch' => $agentlaunch,
         'cmid' => (int) $cm->id,
         'backUrl' => $backurl->out(false),
         'resolveFormId' => $resolveform ? 'coassemble-resolve-form' : '',
