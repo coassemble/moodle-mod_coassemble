@@ -1,12 +1,5 @@
 # Changelog
 
-## 1.5.2 — 2026-12-08
-
-### Changed
-- **Generate with AI** opens the AI Course Creator. Teachers can start with
-  documents or import a SCORM package in workspaces with SCORM conversion.
-  Moodle links the new course and opens the builder when creation starts.
-
 ## 1.5.1 — 2026-12-07
 
 ### Changed

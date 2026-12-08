@@ -29,4 +29,4 @@ $plugin->version = 2026120800;
 $plugin->requires = 2022112800; // Moodle 4.1.
 $plugin->supported = [401, 503]; // Moodle 4.1 to 5.3.
 $plugin->maturity = MATURITY_STABLE;
-$plugin->release = '1.5.2';
+$plugin->release = '1.5.1';
