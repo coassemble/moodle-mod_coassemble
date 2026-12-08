@@ -226,13 +226,13 @@ if ($mode === 'edit') {
         \mod_coassemble\local\builder_options::require_creation_flow($selectedflow);
     }
     $options = \mod_coassemble\local\builder_options::for_context($context);
+    $isagent = !$hascourse && $selectedflow === 'ai';
 
     if ($selectedflow !== '' && empty($instance->coassemblecourseid)) {
         $options['flow'] = $selectedflow;
     }
 
     $body = [
-        'action' => 'edit',
         'identifier' => $identifier,
         'clientIdentifier' => $clientidentifier,
         'options' => $options,
@@ -248,7 +248,32 @@ if ($mode === 'edit') {
     }
 
     try {
-        $embed = $client->issue_course_embed($body);
+        if ($isagent) {
+            $embed = ['url' => $client->issue_agent_embed($body)];
+            $SESSION->coassembleagent[$cm->id] = $embed['url'];
+        } else if (!$hascourse) {
+            $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
+            $lock = $factory->get_lock('activity:' . $instance->id, 10);
+            if (!$lock) {
+                throw new moodle_exception('locktimeout');
+            }
+            try {
+                $instance = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
+                if (!empty($instance->coassemblecourseid)) {
+                    $body['courseId'] = (int) $instance->coassemblecourseid;
+                    $hascourse = true;
+                }
+                $embed = $client->issue_course_embed(['action' => 'edit'] + $body);
+                if (!$hascourse && !empty($embed['courseid'])) {
+                    $instance = \mod_coassemble\local\course_link::persist($instance, (int) $embed['courseid'], '', 'created');
+                    $hascourse = true;
+                }
+            } finally {
+                $lock->release();
+            }
+        } else {
+            $embed = $client->issue_course_embed(['action' => 'edit'] + $body);
+        }
     } catch (Throwable $e) {
         \mod_coassemble\local\diagnostics::log($e, 'view');
         echo $OUTPUT->header();
@@ -257,19 +282,18 @@ if ($mode === 'edit') {
         exit;
     }
 
-    if (empty($instance->coassemblecourseid) && !empty($embed['courseid'])) {
-        $instance = \mod_coassemble\local\course_link::persist($instance, (int) $embed['courseid'], '', 'created');
-        $hascourse = true;
+    $backurl = new moodle_url('/mod/coassemble/view.php', ['id' => $cm->id]);
+    if (!$isagent) {
+        $backurl->param('mode', 'view');
     }
-
-    $backurl = new moodle_url('/mod/coassemble/view.php', ['id' => $cm->id, 'mode' => 'view']);
+    $resolveform = !$hascourse && !$isagent;
     $PAGE->requires->js_call_amd('mod_coassemble/embed', 'init', [[
         'iframeId' => 'coassemble-embed-frame',
         'expectedOrigin' => coassemble_embed_origin($embed['url']),
-        'mode' => 'edit',
+        'mode' => $isagent ? 'agent' : 'edit',
         'cmid' => (int) $cm->id,
         'backUrl' => $backurl->out(false),
-        'resolveFormId' => !$hascourse ? 'coassemble-resolve-form' : '',
+        'resolveFormId' => $resolveform ? 'coassemble-resolve-form' : '',
         'persistCourse' => true,
         'statusElId' => 'coassemble-session-status',
     ]]);
@@ -282,18 +306,20 @@ if ($mode === 'edit') {
         'coursename' => format_string($course->fullname),
         'activityname' => format_string($instance->name),
         'links' => [[
-            'url' => $hascourse ? $backurl->out(false) : $exiturl->out(false),
-            'label' => $hascourse ? get_string('backtopreview', 'mod_coassemble') : $exitlabel,
+            'url' => $hascourse || $isagent ? $backurl->out(false) : $exiturl->out(false),
+            'label' => $hascourse ? get_string('backtopreview', 'mod_coassemble')
+                : ($isagent ? get_string('backtoactivity', 'mod_coassemble') : $exitlabel),
             'exit' => true,
         ]],
     ]);
 
     echo $OUTPUT->render_from_template('mod_coassemble/embed', [
         'url' => $embed['url'],
-        'title' => get_string('builder_iframe_title', 'mod_coassemble'),
+        'title' => get_string($isagent ? 'agent_iframe_title' : 'builder_iframe_title', 'mod_coassemble'),
         'allow' => 'clipboard-write; fullscreen; microphone; camera',
         'shellclass' => 'coassemble-embed-shell--edit',
-        'resolve' => !$hascourse,
+        'defer' => $isagent,
+        'resolve' => $resolveform,
         'resolveurl' => (new moodle_url('/mod/coassemble/view.php'))->out(false),
         'cmid' => (int) $cm->id,
         'sesskey' => sesskey(),

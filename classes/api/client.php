@@ -242,6 +242,68 @@ class client {
     }
 
     /**
+     * Issue an AI Course Creator URL without creating a course.
+     *
+     * @param array $body Authoring identity and options
+     * @return string Signed agent embed URL
+     */
+    public function issue_agent_embed(array $body): string {
+        $body = self::force_builder2_options($body);
+        $url = $this->request('POST', self::API_BASE . '/embed/agent', ['mode' => 'create'] + $body, [], true);
+        if (!is_string($url) || $url === '') {
+            throw new \moodle_exception('error_embedurl', 'mod_coassemble');
+        }
+        return $url;
+    }
+
+    /**
+     * Confirm that Coassemble issued a builder handoff for the launched agent and course.
+     *
+     * @param string $agenturl Agent URL received by Moodle from the API
+     * @param string $builderurl Builder URL received from the browser
+     * @param int $courseid Reported course ID
+     * @return void
+     */
+    public function verify_agent_handoff(string $agenturl, string $builderurl, int $courseid): void {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+
+        $launch = self::embed_claims($agenturl);
+        $builder = self::embed_claims($builderurl);
+        $token = basename((string) parse_url($builderurl, PHP_URL_PATH));
+        $sessionid = $builder['query']['agentSession'] ?? '';
+        if (
+            empty($launch['firstIat']) || ($builder['embeddable'] ?? null) !== 'course'
+            || ($builder['action'] ?? null) !== 'edit' || ($builder['course'] ?? null) !== $courseid
+            || !is_string($sessionid) || !preg_match('/\A[a-zA-Z0-9_-]+\z/', $sessionid)
+            || !preg_match('/\A[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z/', $token)
+        ) {
+            throw new \moodle_exception('agent_error', 'mod_coassemble');
+        }
+        foreach (['sub', 'identifier', 'clientIdentifier', 'apiKeyId', 'testMode', 'firstIat'] as $key) {
+            if (($builder[$key] ?? null) !== ($launch[$key] ?? null)) {
+                throw new \moodle_exception('agent_error', 'mod_coassemble');
+            }
+        }
+
+        // Coassemble verifies the builder token signature and session access. The browser cannot
+        // establish ownership by supplying JWT claims or a course ID on their own.
+        $curl = $this->create_curl();
+        $curl->setHeader(['X-Client-Id: ' . $token, 'Accept: application/json']);
+        $url = \coassemble_embed_origin($agenturl) . '/api/agent/sessions/' . $sessionid;
+        $response = $curl->get($url, [], ['CURLOPT_FOLLOWLOCATION' => false, 'CURLOPT_TIMEOUT' => 10]);
+        $session = json_decode((string) $response, true);
+        if (
+            (int) ($curl->get_info()['http_code'] ?? 0) !== 200
+            || ($session['sessionId'] ?? null) !== $sessionid
+            || ($session['courseId'] ?? null) !== $courseid
+            || ($session['metadata']['createdCourseId'] ?? null) !== $courseid
+        ) {
+            throw new \moodle_exception('agent_error', 'mod_coassemble');
+        }
+    }
+
+    /**
      * Issue a signed collection embed URL.
      *
      * @param array $body
@@ -442,28 +504,36 @@ class client {
      * @return int|null
      */
     public static function course_id_from_embed_url($url) {
-        $path = parse_url($url, PHP_URL_PATH);
-        if (!is_string($path)) {
-            return null;
-        }
-        $parts = explode('/', trim($path, '/'));
-        $token = end($parts);
-        if (!is_string($token) || substr_count($token, '.') < 2) {
-            return null;
-        }
-        $segments = explode('.', $token);
-        $payload = self::base64url_decode($segments[1]);
-        if ($payload === null) {
-            return null;
-        }
-        $claims = json_decode($payload, true);
-        if (!is_array($claims)) {
-            return null;
-        }
+        $claims = self::embed_claims($url);
         if (isset($claims['course']) && is_numeric($claims['course'])) {
             return (int) $claims['course'];
         }
         return null;
+    }
+
+    /**
+     * Decode unverified JWT claims from an embed URL.
+     *
+     * @param string $url Embed URL
+     * @return array
+     */
+    private static function embed_claims(string $url): array {
+        $path = parse_url($url, PHP_URL_PATH);
+        if (!is_string($path)) {
+            return [];
+        }
+        $parts = explode('/', trim($path, '/'));
+        $token = end($parts);
+        if (!is_string($token) || substr_count($token, '.') < 2) {
+            return [];
+        }
+        $segments = explode('.', $token);
+        $payload = self::base64url_decode($segments[1]);
+        if ($payload === null) {
+            return [];
+        }
+        $claims = json_decode($payload, true);
+        return is_array($claims) ? $claims : [];
     }
 
     /**

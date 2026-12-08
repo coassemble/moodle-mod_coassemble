@@ -59,8 +59,22 @@ final class update_course_test extends \advanced_testcase {
         $this->assertSame(456, $result['courseid']);
         $record = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
         $this->assertEquals(456, (int) $record->coassemblecourseid);
+        $this->assertSame('linked', $record->linkmode);
         $this->assertSame('Linked title', $record->name);
         $this->assertNotEmpty($record->timeauthored);
+    }
+
+    /**
+     * An author cannot claim a course as created without launching the agent.
+     */
+    public function test_agent_handoff_requires_a_launch(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [, , $cm] = $this->setup_activity();
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('agent_error', 'mod_coassemble'));
+        update_course::execute((int) $cm->id, 456, '', 'https://example.com/embed/builder');
     }
 
     /**
