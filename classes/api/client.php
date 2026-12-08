@@ -281,6 +281,12 @@ class client {
     public function verify_agent_handoff(string $agenturl, string $builderurl, int $courseid): void {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
+        require_once($CFG->dirroot . '/mod/coassemble/lib.php');
+
+        $origin = \coassemble_embed_origin($agenturl);
+        if (\coassemble_embed_origin($builderurl) !== $origin) {
+            throw new \moodle_exception('agent_error', 'mod_coassemble');
+        }
 
         $launch = self::embed_claims($agenturl);
         $builder = self::embed_claims($builderurl);
@@ -304,7 +310,7 @@ class client {
         // establish ownership by supplying JWT claims or a course ID on their own.
         $curl = $this->create_curl();
         $curl->setHeader(['X-Client-Id: ' . $token, 'Accept: application/json']);
-        $url = \coassemble_embed_origin($agenturl) . '/api/agent/sessions/' . $sessionid;
+        $url = $origin . '/api/agent/sessions/' . $sessionid;
         $response = $curl->get($url, [], ['CURLOPT_FOLLOWLOCATION' => false, 'CURLOPT_TIMEOUT' => 10]);
         $session = json_decode((string) $response, true);
         if (

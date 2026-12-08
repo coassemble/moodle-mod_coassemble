@@ -42,6 +42,46 @@ final class client_test extends \basic_testcase {
     }
 
     /**
+     * A standalone handoff looks up the builder session on the issued embed origin.
+     */
+    public function test_agent_handoff_verifies_created_course_on_embed_origin(): void {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
+
+        $url = static function (array $claims): string {
+            $payload = rtrim(strtr(base64_encode(json_encode($claims)), '+/', '-_'), '=');
+            return "https://embed.example.test:8443/embed/header.$payload.signature";
+        };
+        $launch = ['firstIat' => 1700000000];
+        $builder = $launch + [
+            'embeddable' => 'course',
+            'action' => 'edit',
+            'course' => 456,
+            'query' => ['agentSession' => 'builder-session'],
+        ];
+
+        $curl = $this->getMockBuilder(\curl::class)->disableOriginalConstructor()
+            ->onlyMethods(['setHeader', 'get', 'get_info'])->getMock();
+        $curl->expects($this->once())->method('get')
+            ->with('https://embed.example.test:8443/api/agent/sessions/builder-session')
+            ->willReturn(json_encode([
+                'sessionId' => 'builder-session',
+                'courseId' => 456,
+                'metadata' => ['createdCourseId' => 456],
+            ]));
+        $curl->method('get_info')->willReturn(['http_code' => 200]);
+        $client = $this->getMockBuilder(client::class)->setConstructorArgs(['https://api.example.test', 'fixture'])
+            ->onlyMethods(['create_curl'])->getMock();
+        $client->method('create_curl')->willReturn($curl);
+
+        $client->verify_agent_handoff($url($launch), $url($builder), 456);
+
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('agent_error', 'mod_coassemble'));
+        $client->verify_agent_handoff($url($launch), str_replace('embed.example.test', 'other.example.test', $url($builder)), 456);
+    }
+
+    /**
      * The environment is the URL host, when available.
      */
     public function test_connection_details_environment(): void {

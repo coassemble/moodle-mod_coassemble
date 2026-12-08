@@ -110,7 +110,7 @@ class update_course extends \core_external\external_api {
             $linkmode = null;
             if (!$linked && $builderurl !== '') {
                 $agenturl = $SESSION->coassembleagent[$cm->id][$agentlaunch] ?? '';
-                if ($agenturl === '' || \coassemble_embed_origin($builderurl) !== \coassemble_embed_origin($agenturl)) {
+                if ($agenturl === '') {
                     throw new \moodle_exception('agent_error', 'mod_coassemble');
                 }
                 $client = new \mod_coassemble\api\client();
