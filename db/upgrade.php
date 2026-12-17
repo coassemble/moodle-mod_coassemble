@@ -106,5 +106,12 @@ function xmldb_coassemble_upgrade($oldversion) {
         upgrade_mod_savepoint(true, 2026092200, 'coassemble');
     }
 
+    if ($oldversion < 2026121700) {
+        if (get_config('mod_coassemble', 'webhooksecret') && (new \mod_coassemble\api\client())->is_configured()) {
+            \core\task\manager::queue_adhoc_task(new \mod_coassemble\task\refresh_webhook(), true);
+        }
+        upgrade_mod_savepoint(true, 2026121700, 'coassemble');
+    }
+
     return true;
 }

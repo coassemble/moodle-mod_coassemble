@@ -32,7 +32,7 @@ namespace mod_coassemble\local;
  */
 class webhook_registration {
     /** @var string[] Events the plugin consumes. */
-    const EVENTS = ['course.commenced', 'course.completed', 'course.created'];
+    const EVENTS = ['course.commenced', 'course.completed', 'course.created', 'course.generated'];
 
     /** Registered now (secret stored). */
     const STATUS_REGISTERED = 'registered';
@@ -63,17 +63,25 @@ class webhook_registration {
         }
 
         try {
+            $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
+            $lock = $factory->get_lock('webhook_registration', 5);
+            if (!$lock) {
+                return ['status' => self::STATUS_FAILED, 'message' => get_string('error_apirequest', 'mod_coassemble')];
+            }
             $existing = $client->list_webhooks();
             $registered = false;
             foreach (($existing['endpoints'] ?? []) as $endpoint) {
                 if (!is_array($endpoint) || ($endpoint['url'] ?? '') !== $webhookurl || empty($endpoint['id'])) {
                     continue;
                 }
-                if (!$force && (string) get_config('mod_coassemble', 'webhooksecret') !== '') {
+                if (
+                    !$force && get_config('mod_coassemble', 'webhooksecret')
+                    && in_array('course.generated', $endpoint['events'] ?? [], true)
+                ) {
                     $registered = true;
                     continue;
                 }
-                // Secret unknown (or rotation forced) — replace the endpoint.
+                // Author only supports changing subscriptions by replacing the endpoint.
                 $client->delete_webhook((int) $endpoint['id']);
             }
 
@@ -81,6 +89,8 @@ class webhook_registration {
                 return ['status' => self::STATUS_OK, 'message' => ''];
             }
 
+            // A lost POST response would otherwise pair a new endpoint with the old secret on retry.
+            unset_config('webhooksecret', 'mod_coassemble');
             $created = $client->create_webhook($webhookurl, self::EVENTS);
             set_config('webhooksecret', (string) $created['secret'], 'mod_coassemble');
 
@@ -88,6 +98,10 @@ class webhook_registration {
         } catch (\Throwable $e) {
             \mod_coassemble\local\diagnostics::log($e, 'webhook_registration');
             return ['status' => self::STATUS_FAILED, 'message' => get_string('error_apirequest', 'mod_coassemble')];
+        } finally {
+            if (!empty($lock)) {
+                $lock->release();
+            }
         }
     }
 }

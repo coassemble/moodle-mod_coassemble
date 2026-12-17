@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Coassemble webhook receiver (course.commenced / course.completed).
+ * Coassemble webhook receiver.
  *
  * Configure this URL in the Coassemble workspace webhook settings.
  * Signature: HMAC SHA-256 over "{timestamp}.{raw_body}" using the webhook secret.
@@ -83,6 +83,23 @@ $payload = json_decode($raw, true);
 if (!is_array($payload)) {
     http_response_code(400);
     echo json_encode(['ok' => false, 'error' => 'Invalid JSON']);
+    exit;
+}
+
+if ($eventname === 'course.generated' || ($payload['type'] ?? null) === 'course.generated') {
+    try {
+        $applied = \mod_coassemble\local\course_generated::notify($eventname, $payload);
+        $DB->insert_record('coassemble_webhook', (object) [
+            'deliveryid' => $deliveryid,
+            'eventname' => $eventname,
+            'timecreated' => time(),
+        ]);
+        echo json_encode(['ok' => true, 'instances' => $applied]);
+    } catch (\Throwable $e) {
+        \mod_coassemble\local\diagnostics::log($e, 'course.generated');
+        http_response_code(503);
+        echo json_encode(['ok' => false]);
+    }
     exit;
 }
 

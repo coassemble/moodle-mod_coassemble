@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.2 — 2026-12-17
+
+- Moodle now notifies the course owner when AI finishes building a course.
+  The notification links to each activity they can still edit.
+- After upgrade, Moodle cron updates existing webhook registrations to receive
+  these notifications.
+
 ## 1.5.1 — 2026-12-07
 
 ### Changed

@@ -130,8 +130,10 @@ course library. A separate Author guide will cover SCORM package behavior.
 - The signed webhook at `/mod/coassemble/webhook.php` applies commencement,
   completion, and any progress from the event payload to matching activities
   where the learner is enrolled. Moodle registers for `course.commenced`,
-  `course.completed`, and `course.created`. A course-created event without a
-  learner identifier does not update learner tracking.
+  `course.completed`, `course.created` and `course.generated`. When AI finishes
+  building a course, Moodle looks up its owner and sends a notification for
+  each linked activity where they can still author content. A course-created
+  event without a learner identifier does not update learner tracking.
 - **Refresh learner progress** fetches tracking from Headless for the linked
   course and applies results for enrolled learners. The **Progress report**
   respects Moodle groups, groupings, and the teacher's permissions.
