@@ -39,6 +39,17 @@ class identity {
     }
 
     /**
+     * Give each guest session an identifier that cannot resolve to a Moodle user.
+     *
+     * @param \stdClass $session Moodle session
+     * @return string
+     */
+    public static function for_guest_session(\stdClass $session): string {
+        $session->mod_coassemble_guestid ??= bin2hex(random_bytes(16));
+        return 'moodle-guest:' . self::site_hash() . ':' . $session->mod_coassemble_guestid;
+    }
+
+    /**
      * Short stable hash identifying this Moodle site.
      *
      * @return string

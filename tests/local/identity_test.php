@@ -40,6 +40,19 @@ final class identity_test extends \advanced_testcase {
     }
 
     /**
+     * Guests can resume within a session without sharing a Moodle learner record.
+     */
+    public function test_guest_identifier_is_session_specific(): void {
+        $session = new \stdClass();
+        $identifier = identity::for_guest_session($session);
+
+        $this->assertNotEmpty($identifier);
+        $this->assertSame($identifier, identity::for_guest_session($session));
+        $this->assertNotSame($identifier, identity::for_guest_session(new \stdClass()));
+        $this->assertNull(identity::moodle_user_id_from_identifier($identifier));
+    }
+
+    /**
      * Identifiers minted by a different Moodle site must not map to local users.
      */
     public function test_foreign_site_identifier_rejected(): void {

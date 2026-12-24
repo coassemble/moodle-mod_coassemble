@@ -25,7 +25,8 @@ This plugin communicates with the **Coassemble** platform (an external, paid ser
 
 Data sent to Coassemble when users interact with an activity:
 
-- A **pseudonymous user identifier** derived from the Moodle user id and a site hash (`moodle:<sitehash>:<userid>`) — no username or email is included in the identifier.
+- For guests, a random identifier scoped to the Moodle session.
+- For signed-in users, a **pseudonymous user identifier** derived from the Moodle user id and a site hash (`moodle:<sitehash>:<userid>`) — no username or email is included in the identifier.
 - For **authoring sessions only** (`action: edit`), the author's display name and profile picture URL for in-session presence. Learner course and collection views omit both fields.
 - A **tenant identifier** derived from this Moodle site (one Coassemble tenant per site).
 
@@ -121,6 +122,10 @@ Moodle activity does not run SCORM packages. Teachers can export a SCORM package
 from **Manage content**. Hosted SCORM packages appear as unavailable items in the
 course library. A separate Author guide will cover SCORM package behavior.
 
+Guests can resume within the same Moodle session. On a shared device, end
+the session between visitors. Moodle skips progress, grades and activity
+completion for guests.
+
 ### When tracking syncs
 
 - When the player sends a progress, commencement, or completion event through
@@ -164,7 +169,8 @@ recorded.
 
 | Headless field | Default |
 |----------------|---------|
-| `identifier` | `moodle:<sitehash>:<userid>` |
+| `identifier` for guests | `moodle-guest:<sitehash>:<random token>` |
+| `identifier` for signed-in users | `moodle:<sitehash>:<userid>` |
 | `clientIdentifier` | `moodle-site:<sitehash>` (one tenant per Moodle site) |
 
 ## Capabilities
