@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.3 — 2026-12-25
+
+- Give each Moodle guest session its own learner identifier.
+- Skip Moodle progress and completion updates for guests so the player no
+  longer shows "No guests here!".
+
 ## 1.5.2 — 2026-12-17
 
 - Moodle now notifies the course owner when AI finishes building a course.

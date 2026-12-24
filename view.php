@@ -40,6 +40,7 @@ require_login($course, true, $cm);
 $context = context_module::instance($cm->id);
 require_capability('mod/coassemble:view', $context);
 
+$isguest = !isloggedin() || isguestuser();
 $canauthor = has_capability('mod/coassemble:author', $context);
 $hascourse = !empty($instance->coassemblecourseid);
 $hascollection = !empty($instance->collectionid);
@@ -96,7 +97,7 @@ if (!$isedit) {
 }
 
 $completion = new completion_info($course);
-if ($completion->is_enabled($cm) && !$isedit) {
+if (!$isguest && !$isedit && $completion->is_enabled($cm)) {
     $completion->set_module_viewed($cm);
 }
 
@@ -151,7 +152,9 @@ if ($mode === 'choose') {
     exit;
 }
 
-$identifier = \mod_coassemble\local\identity::for_user($USER);
+$identifier = $isguest
+    ? \mod_coassemble\local\identity::for_guest_session($SESSION)
+    : \mod_coassemble\local\identity::for_user($USER);
 $clientidentifier = \mod_coassemble\local\identity::client_identifier();
 
 // In singleactivity format the course page is this activity itself, so
@@ -366,7 +369,7 @@ $jsconfig = [
 ];
 if ($canauthor) {
     $jsconfig['persistCourse'] = true;
-} else {
+} else if (!$isguest) {
     $jsconfig['syncProgress'] = true;
 }
 $PAGE->requires->js_call_amd('mod_coassemble/embed', 'init', [$jsconfig]);
