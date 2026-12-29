@@ -114,14 +114,19 @@ function coassemble_update_instance(stdClass $data, $mform = null) {
     $data->completioncourse = !empty($data->completioncourse) ? 1 : 0;
     $data->grademethod = !empty($data->grademethod) ? 1 : 0;
 
-    $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
-    $result = $DB->update_record('coassemble', $data);
-    if ((int) $oldmethod !== $data->grademethod) {
-        coassemble_update_grades($data);
-    } else {
-        coassemble_grade_item_update($data);
+    $lock = \mod_coassemble\local\course_link::lock_results($data->id);
+    try {
+        $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
+        $result = $DB->update_record('coassemble', $data);
+        if ((int) $oldmethod !== $data->grademethod) {
+            coassemble_update_grades($data);
+        } else {
+            coassemble_grade_item_update($data);
+        }
+        return $result;
+    } finally {
+        $lock->release();
     }
-    return $result;
 }
 
 /**

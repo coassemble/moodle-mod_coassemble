@@ -131,30 +131,39 @@ class course_link {
      * @return \stdClass
      */
     public static function unlink(\stdClass $instance): \stdClass {
-        global $CFG, $DB;
-        require_once($CFG->dirroot . '/mod/coassemble/lib.php');
         $lock = self::lock_results($instance->id);
         try {
-            $instance = self::reload_for_change($instance);
-            $transaction = $DB->start_delegated_transaction();
-            $instance->coassemblecourseid = null;
-            $instance->timeauthored = null;
-            $instance->linkmode = 'created';
-            // Revisiting the empty activity should offer a choice, not create a stub.
-            $instance->flow = 'existing';
-            $instance->timemodified = time();
-            $DB->update_record('coassemble', $instance);
-            $DB->delete_records('coassemble_track', ['coassembleid' => $instance->id]);
-            coassemble_grade_item_update($instance, 'reset');
-            $cm = get_coursemodule_from_instance('coassemble', $instance->id);
-            if ($cm) {
-                $completion = new \completion_info(get_course($instance->course));
-                $completion->delete_all_state($cm);
-            }
-            $transaction->allow_commit();
+            return self::unlink_locked(self::reload_for_change($instance));
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Clear the current link and learner results while holding the results lock.
+     *
+     * @param \stdClass $instance Reloaded activity
+     * @return \stdClass
+     */
+    private static function unlink_locked(\stdClass $instance): \stdClass {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/coassemble/lib.php');
+        $transaction = $DB->start_delegated_transaction();
+        $instance->coassemblecourseid = null;
+        $instance->timeauthored = null;
+        $instance->linkmode = 'created';
+        // Revisiting the empty activity should offer a choice, not create a stub.
+        $instance->flow = 'existing';
+        $instance->timemodified = time();
+        $DB->update_record('coassemble', $instance);
+        $DB->delete_records('coassemble_track', ['coassembleid' => $instance->id]);
+        coassemble_grade_item_update($instance, 'reset');
+        $cm = get_coursemodule_from_instance('coassemble', $instance->id);
+        if ($cm) {
+            $completion = new \completion_info(get_course($instance->course));
+            $completion->delete_all_state($cm);
+        }
+        $transaction->allow_commit();
         rebuild_course_cache((int) $instance->course, true);
         return $instance;
     }
@@ -167,16 +176,17 @@ class course_link {
      * @return \stdClass
      */
     public static function delete_remote(\stdClass $instance, \mod_coassemble\api\client $client): \stdClass {
-        global $DB;
         $courseid = (int) $instance->coassemblecourseid;
         $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
         $lock = $factory->get_lock('course:' . $courseid, 10);
         if (!$lock) {
             throw new \moodle_exception('locktimeout');
         }
+        $resultslock = null;
         try {
-            $instance = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
-            if (empty($courseid) || (int) $instance->coassemblecourseid !== $courseid) {
+            $resultslock = self::lock_results($instance->id);
+            $instance = self::reload_for_change($instance);
+            if (empty($courseid)) {
                 throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
             }
             if (!in_array($instance->linkmode, ['created', 'copied'], true)) {
@@ -192,8 +202,11 @@ class course_link {
                 );
             }
             $client->delete_course($courseid);
-            return self::unlink($instance);
+            return self::unlink_locked($instance);
         } finally {
+            if ($resultslock) {
+                $resultslock->release();
+            }
             $lock->release();
         }
     }
