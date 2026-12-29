@@ -114,10 +114,20 @@ function coassemble_update_instance(stdClass $data, $mform = null) {
     $data->completioncourse = !empty($data->completioncourse) ? 1 : 0;
     $data->grademethod = !empty($data->grademethod) ? 1 : 0;
 
+    // Let the settings write lock the row before comparing the method it will replace.
+    $settings = clone $data;
+    unset($settings->grademethod);
+    $transaction = $DB->start_delegated_transaction();
+    $result = $DB->update_record('coassemble', $settings);
     $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
-    $result = $DB->update_record('coassemble', $data);
+    $methodchanged = (int) $oldmethod !== $data->grademethod;
+    if ($methodchanged) {
+        $DB->set_field('coassemble', 'grademethod', $data->grademethod, ['id' => $data->id]);
+    }
+    $transaction->allow_commit();
+
     coassemble_grade_item_update($data);
-    if ((int) $oldmethod !== $data->grademethod) {
+    if ($methodchanged) {
         try {
             coassemble_regrade_activity($data->id);
         } catch (moodle_exception $e) {
@@ -386,19 +396,25 @@ function coassemble_update_grades(stdClass $instance, $userid = 0, $nullifnone =
     require_once($CFG->libdir . '/gradelib.php');
 
     if (empty($instance->grade) || $instance->grade <= 0) {
-        coassemble_grade_item_update($instance);
         return;
     }
 
-    $grademax = (float) $instance->grade;
-    $usescore = !empty($instance->grademethod);
     $params = ['coassembleid' => $instance->id];
     if ($userid) {
         $params['userid'] = (int) $userid;
     }
 
+    $tracks = $DB->get_records('coassemble_track', $params);
+    // Settings may have changed while the tracking query was waiting.
+    $instance = $DB->get_record('coassemble', ['id' => $instance->id]);
+    if (!$instance || $instance->grade <= 0) {
+        return;
+    }
+
+    $grademax = (float) $instance->grade;
+    $usescore = !empty($instance->grademethod);
     $grades = [];
-    foreach ($DB->get_records('coassemble_track', $params) as $track) {
+    foreach ($tracks as $track) {
         if ($usescore) {
             // A null score clears any grade previously earned for progress.
             if ($track->score === null && !$nullifnone) {
@@ -420,7 +436,13 @@ function coassemble_update_grades(stdClass $instance, $userid = 0, $nullifnone =
         $grades[$userid] = (object) ['userid' => (int) $userid, 'rawgrade' => null];
     }
 
-    coassemble_grade_item_update($instance, $grades ?: null);
+    // A gradebook rebuild can require creating the item. Otherwise push marks only.
+    $item = ['itemtype' => 'mod', 'itemmodule' => 'coassemble', 'iteminstance' => $instance->id, 'itemnumber' => 0];
+    if (!$DB->record_exists('grade_items', $item)) {
+        coassemble_grade_item_update($instance, $grades ?: null);
+    } else if ($grades) {
+        grade_update('mod/coassemble', $instance->course, 'mod', 'coassemble', $instance->id, 0, $grades);
+    }
 }
 
 /**

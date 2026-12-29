@@ -303,7 +303,7 @@ final class lib_test extends \advanced_testcase {
 
         // Finish the competing save at the first activity update, using the real database for both writes.
         $db = $DB;
-        $pending = $this->createMock(\moodle_database::class);
+        $pending = $this->createStub(\moodle_database::class);
         $pending->method('get_field')->willReturnCallback([$db, 'get_field']);
         $pending->method('start_delegated_transaction')->willReturnCallback([$db, 'start_delegated_transaction']);
         $pending->method('update_record')->willReturnCallback(function ($table, $record) use ($db, $score) {
