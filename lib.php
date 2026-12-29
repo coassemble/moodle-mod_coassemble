@@ -135,12 +135,21 @@ function coassemble_update_instance(stdClass $data, $mform = null) {
                 throw $e;
             }
             // Core and activity settings are already saved. Retry the regrade through cron.
-            $task = new \mod_coassemble\task\regrade_activity();
-            $task->set_custom_data(['id' => $data->id]);
-            \core\task\manager::queue_adhoc_task($task);
+            coassemble_queue_regrade($data->id);
         }
     }
     return $result;
+}
+
+/**
+ * Retry a regrade from current settings through cron.
+ *
+ * @param int $id Activity instance id
+ */
+function coassemble_queue_regrade(int $id): void {
+    $task = new \mod_coassemble\task\regrade_activity();
+    $task->set_custom_data(['id' => $id]);
+    \core\task\manager::queue_adhoc_task($task);
 }
 
 /**
@@ -407,9 +416,34 @@ function coassemble_update_grades(stdClass $instance, $userid = 0, $nullifnone =
     $tracks = $DB->get_records('coassemble_track', $params);
     // Settings may have changed while the tracking query was waiting.
     $instance = $DB->get_record('coassemble', ['id' => $instance->id]);
-    if (!$instance || $instance->grade <= 0) {
-        return;
+    for ($attempt = 0; $attempt < 2; $attempt++) {
+        if (!$instance || $instance->grade <= 0) {
+            return;
+        }
+        coassemble_push_grades($instance, $tracks, $userid, $nullifnone);
+
+        // A settings save can resize the grade item while Moodle is receiving the marks.
+        $latest = $DB->get_record('coassemble', ['id' => $instance->id]);
+        if (!$latest || ($latest->grade == $instance->grade && $latest->grademethod == $instance->grademethod)) {
+            return;
+        }
+        $instance = $latest;
     }
+
+    // Repeated changes should not keep the results lock indefinitely.
+    coassemble_queue_regrade($instance->id);
+}
+
+/**
+ * Calculate and submit marks for one snapshot of the activity settings.
+ *
+ * @param stdClass $instance Activity settings
+ * @param array $tracks Tracking rows
+ * @param int $userid Zero for all learners
+ * @param bool $nullifnone Clear a missing mark
+ */
+function coassemble_push_grades(stdClass $instance, array $tracks, int $userid, bool $nullifnone): void {
+    global $DB;
 
     $grademax = (float) $instance->grade;
     $usescore = !empty($instance->grademethod);
