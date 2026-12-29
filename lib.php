@@ -114,16 +114,39 @@ function coassemble_update_instance(stdClass $data, $mform = null) {
     $data->completioncourse = !empty($data->completioncourse) ? 1 : 0;
     $data->grademethod = !empty($data->grademethod) ? 1 : 0;
 
-    $lock = \mod_coassemble\local\course_link::lock_results($data->id);
-    try {
-        $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
-        $result = $DB->update_record('coassemble', $data);
-        if ((int) $oldmethod !== $data->grademethod) {
-            coassemble_update_grades($data);
-        } else {
-            coassemble_grade_item_update($data);
+    $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
+    $result = $DB->update_record('coassemble', $data);
+    coassemble_grade_item_update($data);
+    if ((int) $oldmethod !== $data->grademethod) {
+        try {
+            coassemble_regrade_activity($data->id);
+        } catch (moodle_exception $e) {
+            if ($e->errorcode !== 'locktimeout') {
+                throw $e;
+            }
+            // Core and activity settings are already saved. Retry the regrade through cron.
+            $task = new \mod_coassemble\task\regrade_activity();
+            $task->set_custom_data(['id' => $data->id]);
+            \core\task\manager::queue_adhoc_task($task);
         }
-        return $result;
+    }
+    return $result;
+}
+
+/**
+ * Apply the latest saved grading settings to all tracked learners.
+ *
+ * @param int $id Activity instance id
+ */
+function coassemble_regrade_activity(int $id): void {
+    global $DB;
+
+    $lock = \mod_coassemble\local\course_link::lock_results($id);
+    try {
+        $instance = $DB->get_record('coassemble', ['id' => $id]);
+        if ($instance) {
+            coassemble_update_grades($instance);
+        }
     } finally {
         $lock->release();
     }
@@ -450,7 +473,6 @@ function coassemble_record_progress(
         if (empty($current->coassemblecourseid) || (int) $current->coassemblecourseid !== (int) $instance->coassemblecourseid) {
             return false;
         }
-        $instance = $current;
         $now = time();
         $key = ['coassembleid' => $instance->id, 'userid' => $userid];
         $track = $DB->get_record('coassemble_track', $key);
@@ -478,7 +500,8 @@ function coassemble_record_progress(
             $DB->insert_record('coassemble_track', $track);
         }
 
-        // Grades derive from the tracking row written above.
+        // A teacher can save new grading settings while the tracking write waits.
+        $instance = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
         coassemble_update_grades($instance, $userid);
 
         if (!empty($track->completed) && !empty($instance->completioncourse)) {
