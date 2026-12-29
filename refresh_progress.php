@@ -76,8 +76,9 @@ try {
         $commenced = !empty($tracking['commenced']) || $progress > 0 || $completed;
         $score = isset($tracking['score']) && is_numeric($tracking['score']) ? (float) $tracking['score'] : null;
         $passed = array_key_exists('passed', $tracking) && $tracking['passed'] !== null ? (bool) $tracking['passed'] : null;
-        coassemble_record_progress($instance, $userid, $progress, $completed, $commenced, $score, $passed);
-        $updated++;
+        if (coassemble_record_progress($instance, $userid, $progress, $completed, $commenced, $score, $passed)) {
+            $updated++;
+        }
     }
 } catch (Throwable $e) {
     \mod_coassemble\local\diagnostics::log($e, 'refresh_progress');

@@ -114,8 +114,13 @@ function coassemble_update_instance(stdClass $data, $mform = null) {
     $data->completioncourse = !empty($data->completioncourse) ? 1 : 0;
     $data->grademethod = !empty($data->grademethod) ? 1 : 0;
 
+    $oldmethod = $DB->get_field('coassemble', 'grademethod', ['id' => $data->id], MUST_EXIST);
     $result = $DB->update_record('coassemble', $data);
-    coassemble_grade_item_update($data);
+    if ((int) $oldmethod !== $data->grademethod) {
+        coassemble_update_grades($data);
+    } else {
+        coassemble_grade_item_update($data);
+    }
     return $result;
 }
 
@@ -286,10 +291,10 @@ function coassemble_grade_item_update(stdClass $instance, $grades = null) {
     global $CFG;
     require_once($CFG->libdir . '/gradelib.php');
 
-    $params = [
-        'itemname' => $instance->name,
-        'idnumber' => $instance->cmidnumber ?? '',
-    ];
+    $params = ['itemname' => $instance->name];
+    if (isset($instance->cmidnumber)) {
+        $params['idnumber'] = $instance->cmidnumber;
+    }
 
     if (isset($instance->grade) && $instance->grade > 0) {
         $params['gradetype'] = GRADE_TYPE_VALUE;
@@ -367,12 +372,11 @@ function coassemble_update_grades(stdClass $instance, $userid = 0, $nullifnone =
     $grades = [];
     foreach ($DB->get_records('coassemble_track', $params) as $track) {
         if ($usescore) {
-            // Score-based: no grade until Coassemble reports a quiz score.
-            if ($track->score === null) {
+            // A null score clears any grade previously earned for progress.
+            if ($track->score === null && !$nullifnone) {
                 continue;
             }
-            $score = max(0.0, min(100.0, (float) $track->score));
-            $rawgrade = ($score / 100.0) * $grademax;
+            $rawgrade = $track->score === null ? null : max(0.0, min(100.0, (float) $track->score)) / 100 * $grademax;
         } else {
             $progress = max(0.0, min(100.0, (float) $track->progress));
             $rawgrade = !empty($track->completed) ? $grademax : ($progress / 100.0) * $grademax;
@@ -417,7 +421,7 @@ function coassemble_count_learners_with_progress(int $instanceid): int {
  * @param bool $commenced
  * @param float|null $score Best-attempt quiz score 0-100, null when unknown
  * @param bool|null $passed Whether the latest attempt passed, null when unknown
- * @return void
+ * @return bool Whether the result still belonged to the linked course and was recorded
  */
 function coassemble_record_progress(
     stdClass $instance,
@@ -435,71 +439,55 @@ function coassemble_record_progress(
     if ($score !== null) {
         $score = max(0, min(100, (float) $score));
     }
-    $now = time();
-
-    $apply = function (stdClass $existing) use ($DB, $progress, $completed, $commenced, $score, $passed, $now) {
-        $existing->progress = max((float) $existing->progress, $progress);
-        // Mirrored score only ever improves as the learner retries.
-        if ($score !== null && ($existing->score === null || $score > (float) $existing->score)) {
-            $existing->score = $score;
+    $lock = \mod_coassemble\local\course_link::lock_results($instance->id);
+    try {
+        $current = $DB->get_record('coassemble', ['id' => $instance->id]);
+        if (empty($current->coassemblecourseid) || (int) $current->coassemblecourseid !== (int) $instance->coassemblecourseid) {
+            return false;
         }
-        if ($passed !== null && empty($existing->passed)) {
-            $existing->passed = $passed ? 1 : 0;
+        $instance = $current;
+        $now = time();
+        $key = ['coassembleid' => $instance->id, 'userid' => $userid];
+        $track = $DB->get_record('coassemble_track', $key);
+        if (!$track) {
+            $track = (object) $key;
+            $commenced = $commenced || $completed || $progress > 0;
         }
-        if ($commenced && empty($existing->commenced)) {
-            $existing->commenced = $now;
+        $track->progress = max((float) ($track->progress ?? 0), $progress);
+        if ($score !== null && (!isset($track->score) || $score > (float) $track->score)) {
+            $track->score = $score;
         }
-        if ($completed && empty($existing->completed)) {
-            $existing->completed = $now;
+        if ($passed !== null && empty($track->passed)) {
+            $track->passed = $passed ? 1 : 0;
         }
-        $existing->timemodified = $now;
-        $DB->update_record('coassemble_track', $existing);
-        return $existing;
-    };
-
-    $existing = $DB->get_record('coassemble_track', [
-        'coassembleid' => $instance->id,
-        'userid' => $userid,
-    ]);
-
-    if ($existing) {
-        $existing = $apply($existing);
-        $completed = !empty($existing->completed);
-    } else {
-        $record = (object) [
-            'coassembleid' => $instance->id,
-            'userid' => $userid,
-            'progress' => $progress,
-            'score' => $score,
-            'passed' => $passed === null ? null : ($passed ? 1 : 0),
-            'completed' => $completed ? $now : null,
-            'commenced' => ($commenced || $completed || $progress > 0) ? $now : null,
-            'timemodified' => $now,
-        ];
-        try {
-            $DB->insert_record('coassemble_track', $record);
-        } catch (dml_exception $e) {
-            // Concurrent request won the unique (coassembleid, userid) insert race.
-            $existing = $DB->get_record('coassemble_track', [
-                'coassembleid' => $instance->id,
-                'userid' => $userid,
-            ], '*', MUST_EXIST);
-            $existing = $apply($existing);
-            $completed = !empty($existing->completed);
+        if ($commenced && empty($track->commenced)) {
+            $track->commenced = $now;
         }
-    }
+        if ($completed && empty($track->completed)) {
+            $track->completed = $now;
+        }
+        $track->timemodified = $now;
+        if (isset($track->id)) {
+            $DB->update_record('coassemble_track', $track);
+        } else {
+            $DB->insert_record('coassemble_track', $track);
+        }
 
-    // Grades derive from the tracking row written above.
-    coassemble_update_grades($instance, $userid);
+        // Grades derive from the tracking row written above.
+        coassemble_update_grades($instance, $userid);
 
-    if ($completed && !empty($instance->completioncourse)) {
-        $cm = get_coursemodule_from_instance('coassemble', $instance->id, $instance->course);
-        if ($cm) {
-            $completion = new completion_info(get_course($instance->course));
-            if ($completion->is_enabled($cm) != COMPLETION_TRACKING_NONE) {
-                $completion->update_state($cm, COMPLETION_COMPLETE, $userid);
+        if (!empty($track->completed) && !empty($instance->completioncourse)) {
+            $cm = get_coursemodule_from_instance('coassemble', $instance->id, $instance->course);
+            if ($cm) {
+                $completion = new completion_info(get_course($instance->course));
+                if ($completion->is_enabled($cm) != COMPLETION_TRACKING_NONE) {
+                    $completion->update_state($cm, COMPLETION_COMPLETE, $userid);
+                }
             }
         }
+        return true;
+    } finally {
+        $lock->release();
     }
 }
 

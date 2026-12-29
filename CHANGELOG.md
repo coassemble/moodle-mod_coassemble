@@ -2,6 +2,11 @@
 
 ## 1.5.3 — 2026-12-25
 
+- Recalculate learner grades and completion when the grading method changes.
+- Ask teachers to choose points or no grade instead of a scale.
+- Preserve the highest progress and score when updates overlap.
+- Ignore progress for a course that the activity no longer uses.
+- Keep grade item ID numbers intact during progress updates.
 - Give each Moodle guest session its own learner identifier.
 - Skip Moodle progress and completion updates for guests so the player no
   longer shows "No guests here!".

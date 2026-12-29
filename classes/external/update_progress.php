@@ -121,9 +121,9 @@ class update_progress extends \core_external\external_api {
         $score = isset($tracking['score']) && is_numeric($tracking['score']) ? (float) $tracking['score'] : null;
         $passed = array_key_exists('passed', $tracking) && $tracking['passed'] !== null ? (bool) $tracking['passed'] : null;
 
-        coassemble_record_progress($instance, (int) $USER->id, $progress, $completed, $commenced, $score, $passed);
+        $synced = coassemble_record_progress($instance, (int) $USER->id, $progress, $completed, $commenced, $score, $passed);
 
-        return ['synced' => true];
+        return ['synced' => $synced];
     }
 
     /**
