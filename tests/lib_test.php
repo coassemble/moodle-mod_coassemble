@@ -313,12 +313,10 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
-     * A busy activity must never accept an unlocked write.
+     * Allow course locks but simulate contention on activity results.
      */
-    public function test_progress_lock_timeout(): void {
-        global $CFG, $DB;
-        $this->resetAfterTest();
-        [, $instance, $user] = $this->setup_activity();
+    private function block_results_lock(): void {
+        global $CFG;
         $factory = new class ('test') extends \core\lock\file_lock_factory {
             /**
              * Simulate contention.
@@ -326,13 +324,68 @@ final class lib_test extends \advanced_testcase {
              * @param string $resource Lock key
              * @param int $timeout Wait time
              * @param int $maxlifetime Lock lifetime
-             * @return false
+             * @return \core\lock\lock|false
              */
             public function get_lock($resource, $timeout, $maxlifetime = 86400) {
-                return false;
+                if (strpos($resource, 'results:') === 0) {
+                    return false;
+                }
+                return parent::get_lock($resource, $timeout, $maxlifetime);
             }
         };
         $CFG->lock_factory = get_class($factory);
+    }
+
+    /**
+     * A method change must wait for any progress write to finish.
+     */
+    public function test_grade_method_lock_timeout(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity();
+        coassemble_record_progress($instance, $user->id, 100, true, true, 25);
+        $this->block_results_lock();
+        $instance->instance = $instance->id;
+        $instance->grademethod = 1;
+        try {
+            coassemble_update_instance($instance);
+            $this->fail('The grading method changed during a progress write.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('locktimeout', $e->errorcode);
+        }
+        $this->assertEquals(0, $DB->get_field('coassemble', 'grademethod', ['id' => $instance->id]));
+        $this->assertSame(100.0, $this->get_grade($instance, $user->id));
+    }
+
+    /**
+     * A busy activity must stop deletion before the remote request.
+     */
+    public function test_remote_delete_lock_timeout(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity(['linkmode' => 'created']);
+        coassemble_record_progress($instance, $user->id, 50);
+        $client = $this->createMock(\mod_coassemble\api\client::class);
+        $client->expects($this->never())->method('delete_course');
+        $this->block_results_lock();
+        try {
+            \mod_coassemble\local\course_link::delete_remote($instance, $client);
+            $this->fail('The course was deleted during a progress write.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('locktimeout', $e->errorcode);
+        }
+        $this->assertEquals(123, $DB->get_field('coassemble', 'coassemblecourseid', ['id' => $instance->id]));
+        $this->assertTrue($DB->record_exists('coassemble_track', ['coassembleid' => $instance->id]));
+    }
+
+    /**
+     * A busy activity must never accept an unlocked write.
+     */
+    public function test_progress_lock_timeout(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity();
+        $this->block_results_lock();
         try {
             coassemble_record_progress($instance, $user->id, 50);
             $this->fail('Progress must wait for the lock.');
