@@ -345,6 +345,51 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
+     * Resizing the item after calculating points must not turn a failing score into a pass.
+     */
+    public function test_resize_during_grade_push(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        [$course, $instance, $user] = $this->setup_activity([
+            'grademethod' => 1,
+            'gradepass' => 60,
+            'completion' => COMPLETION_TRACKING_AUTOMATIC,
+            'completiongradeitemnumber' => 0,
+            'completionpassgrade' => 1,
+        ]);
+        coassemble_record_progress($instance, $user->id, 100, true, true, 65);
+        $cm = get_coursemodule_from_instance('coassemble', $instance->id);
+        $settings = get_moduleinfo_data($cm, $course)[3];
+        $settings->grade = 80;
+
+        // Save the new maximum between calculating the mark and submitting it to Moodle.
+        $db = $DB;
+        $pending = $this->createStub(\moodle_database::class);
+        $pending->method('get_records')->willReturnCallback([$db, 'get_records']);
+        $pending->method('get_record')->willReturnCallback([$db, 'get_record']);
+        $pending->method('record_exists')->willReturnCallback(function ($table, $params) use ($db, $settings) {
+            global $DB;
+            $DB = $db;
+            update_module($settings);
+            return $db->record_exists($table, $params);
+        });
+        $DB = $pending;
+        try {
+            coassemble_update_grades($instance);
+        } finally {
+            $DB = $db;
+        }
+
+        $this->assertSame(52.0, $this->get_grade($instance, $user->id));
+        $state = $DB->get_field('course_modules_completion', 'completionstate', [
+            'coursemoduleid' => $cm->id,
+            'userid' => $user->id,
+        ]);
+        $this->assertEquals(COMPLETION_COMPLETE_FAIL, $state);
+    }
+
+    /**
      * Teachers can replace an unsupported scale with points.
      */
     public function test_scale_validation(): void {
