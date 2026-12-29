@@ -265,4 +265,110 @@ final class lib_test extends \advanced_testcase {
         $this->assertEquals(0, $DB->count_records('coassemble_track', ['coassembleid' => $instance->id]));
         $this->assertFalse($status[0]['error']);
     }
+
+    /**
+     * Changing the method regrades scored and unscored learners in both directions.
+     */
+    public function test_change_grade_method(): void {
+        $this->resetAfterTest();
+        [$course, $instance, $user] = $this->setup_activity();
+        $other = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($other->id, $course->id, 'student');
+        coassemble_record_progress($instance, $user->id, 100, true, true, 20);
+        coassemble_record_progress($instance, $other->id, 75);
+
+        $instance->instance = $instance->id;
+        $instance->grademethod = 1;
+        coassemble_update_instance($instance);
+        $this->assertSame(20.0, $this->get_grade($instance, $user->id));
+        $this->assertNull($this->get_grade($instance, $other->id));
+
+        $instance->grademethod = 0;
+        coassemble_update_instance($instance);
+        $this->assertSame(100.0, $this->get_grade($instance, $user->id));
+        $this->assertSame(75.0, $this->get_grade($instance, $other->id));
+    }
+
+    /**
+     * Teachers can replace an unsupported scale with points.
+     */
+    public function test_scale_validation(): void {
+        global $CFG, $PAGE;
+        require_once($CFG->dirroot . '/mod/coassemble/mod_form.php');
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $scale = $this->getDataGenerator()->create_scale();
+        [$course, $instance] = $this->setup_activity(['grade' => -$scale->id]);
+        $PAGE->set_url('/course/modedit.php');
+        $PAGE->set_course($course);
+        $cm = get_coursemodule_from_instance('coassemble', $instance->id);
+        [$cm, , , $data, $section] = get_moduleinfo_data($cm, $course);
+        $data->availabilityconditionsjson = '';
+        $form = new \mod_coassemble_mod_form($data, $section->section, $cm, $course);
+        $form->set_data($data);
+        $errors = $form->validation((array) $data, []);
+        $this->assertArrayHasKey('grade', $errors);
+        $data->grade = 100;
+        $this->assertArrayNotHasKey('grade', $form->validation((array) $data, []));
+    }
+
+    /**
+     * A busy activity must never accept an unlocked write.
+     */
+    public function test_progress_lock_timeout(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity();
+        $factory = new class ('test') extends \core\lock\file_lock_factory {
+            /**
+             * Simulate contention.
+             *
+             * @param string $resource Lock key
+             * @param int $timeout Wait time
+             * @param int $maxlifetime Lock lifetime
+             * @return false
+             */
+            public function get_lock($resource, $timeout, $maxlifetime = 86400) {
+                return false;
+            }
+        };
+        $CFG->lock_factory = get_class($factory);
+        try {
+            coassemble_record_progress($instance, $user->id, 50);
+            $this->fail('Progress must wait for the lock.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('locktimeout', $e->errorcode);
+        }
+        $this->assertFalse($DB->record_exists('coassemble_track', ['coassembleid' => $instance->id]));
+    }
+
+    /**
+     * A delayed response cannot credit replacement content.
+     */
+    public function test_progress_after_relink(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity();
+        $empty = \mod_coassemble\local\course_link::unlink(clone $instance);
+        \mod_coassemble\local\course_link::persist($empty, 456);
+        $this->assertFalse(coassemble_record_progress($instance, $user->id, 100, true));
+        $this->assertFalse($DB->record_exists('coassemble_track', ['coassembleid' => $instance->id]));
+        $this->assertNull($this->get_grade($instance, $user->id));
+    }
+
+    /**
+     * Grade updates preserve the formula reference until a teacher clears it.
+     */
+    public function test_grade_idnumber(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity(['idnumber' => 'method']);
+        $params = ['itemmodule' => 'coassemble', 'iteminstance' => $instance->id];
+        coassemble_record_progress($instance, $user->id, 50);
+        $this->assertSame('method', $DB->get_field('grade_items', 'idnumber', $params));
+        $instance->instance = $instance->id;
+        $instance->cmidnumber = '';
+        coassemble_update_instance($instance);
+        $this->assertEmpty($DB->get_field('grade_items', 'idnumber', $params));
+    }
 }
