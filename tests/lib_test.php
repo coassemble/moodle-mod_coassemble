@@ -290,6 +290,61 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
+     * Restoring progress grading must replace a score save that finished just before the write.
+     */
+    public function test_overlapping_grade_method_saves(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity();
+        coassemble_record_progress($instance, $user->id, 100, true);
+        $instance->instance = $instance->id;
+        $score = clone $instance;
+        $score->grademethod = 1;
+
+        // Finish the competing save at the first activity update, using the real database for both writes.
+        $db = $DB;
+        $pending = $this->createMock(\moodle_database::class);
+        $pending->method('get_field')->willReturnCallback([$db, 'get_field']);
+        $pending->method('start_delegated_transaction')->willReturnCallback([$db, 'start_delegated_transaction']);
+        $pending->method('update_record')->willReturnCallback(function ($table, $record) use ($db, $score) {
+            global $DB;
+            $DB = $db;
+            coassemble_update_instance($score);
+            return $db->update_record($table, $record);
+        });
+        $DB = $pending;
+        try {
+            coassemble_update_instance($instance);
+        } finally {
+            $DB = $db;
+        }
+
+        $this->assertEquals(0, $DB->get_field('coassemble', 'grademethod', ['id' => $instance->id]));
+        $this->assertSame(100.0, $this->get_grade($instance, $user->id));
+    }
+
+    /**
+     * A pending grade push must use the latest maximum and preserve the saved item name.
+     */
+    public function test_regrade_after_settings_change(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [, $instance, $user] = $this->setup_activity(['grademethod' => 1]);
+        coassemble_record_progress($instance, $user->id, 100, true, true, 50);
+        $settings = clone $instance;
+        $settings->instance = $instance->id;
+        $settings->name = 'Latest';
+        $settings->grade = 80;
+        coassemble_update_instance($settings);
+
+        coassemble_update_grades($instance);
+        $item = $DB->get_record('grade_items', ['itemmodule' => 'coassemble', 'iteminstance' => $instance->id]);
+        $this->assertSame('Latest', $item->itemname);
+        $this->assertEquals(80, $item->grademax);
+        $this->assertSame(40.0, $this->get_grade($instance, $user->id));
+    }
+
+    /**
      * Teachers can replace an unsupported scale with points.
      */
     public function test_scale_validation(): void {
