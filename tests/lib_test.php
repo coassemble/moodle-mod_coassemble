@@ -337,24 +337,35 @@ final class lib_test extends \advanced_testcase {
     }
 
     /**
-     * A method change must wait for any progress write to finish.
+     * A busy results lock must not split a module save across the two tables.
      */
     public function test_grade_method_lock_timeout(): void {
-        global $DB;
+        global $CFG, $DB;
         $this->resetAfterTest();
-        [, $instance, $user] = $this->setup_activity();
+        $this->setAdminUser();
+        [$course, $instance, $user] = $this->setup_activity();
         coassemble_record_progress($instance, $user->id, 100, true, true, 25);
+        $cm = get_coursemodule_from_instance('coassemble', $instance->id);
+        $data = get_moduleinfo_data($cm, $course)[3];
+        $data->showdescription = 1;
+        $data->name = 'Renamed';
+        $data->grademethod = 1;
+        $factory = $CFG->lock_factory ?? 'auto';
         $this->block_results_lock();
-        $instance->instance = $instance->id;
-        $instance->grademethod = 1;
         try {
-            coassemble_update_instance($instance);
-            $this->fail('The grading method changed during a progress write.');
-        } catch (\moodle_exception $e) {
-            $this->assertSame('locktimeout', $e->errorcode);
+            update_module($data);
+        } finally {
+            $CFG->lock_factory = $factory;
         }
-        $this->assertEquals(0, $DB->get_field('coassemble', 'grademethod', ['id' => $instance->id]));
-        $this->assertSame(100.0, $this->get_grade($instance, $user->id));
+
+        $this->assertEquals(1, $DB->get_field('course_modules', 'showdescription', ['id' => $cm->id]));
+        $saved = $DB->get_record('coassemble', ['id' => $instance->id]);
+        $this->assertSame('Renamed', $saved->name);
+        $this->assertEquals(1, $saved->grademethod);
+        $tasks = \core\task\manager::get_adhoc_tasks(\mod_coassemble\task\regrade_activity::class);
+        $this->assertCount(1, $tasks);
+        reset($tasks)->execute();
+        $this->assertSame(25.0, $this->get_grade($saved, $user->id));
     }
 
     /**
