@@ -126,8 +126,18 @@ foreach ($instances as $instance) {
     if (!$coursecontext || !is_enrolled($coursecontext, $userid)) {
         continue;
     }
-    coassemble_record_progress($instance, $userid, $event->progress, $event->completed, $event->commenced);
-    $applied++;
+    try {
+        if (coassemble_record_progress($instance, $userid, $event->progress, $event->completed, $event->commenced)) {
+            $applied++;
+        }
+    } catch (moodle_exception $e) {
+        if ($e->errorcode !== 'locktimeout') {
+            throw $e;
+        }
+        http_response_code(503);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
 }
 
 // Record delivery only after progress was applied so failed attempts can retry.

@@ -29,6 +29,36 @@ namespace mod_coassemble\local;
  */
 class course_link {
     /**
+     * Serialise local link and progress writes after any library or remote course locks.
+     *
+     * @param int $id Activity instance id
+     * @return \core\lock\lock
+     */
+    public static function lock_results(int $id): \core\lock\lock {
+        $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
+        $lock = $factory->get_lock('results:' . $id, 10);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+        return $lock;
+    }
+
+    /**
+     * Reload a locked activity and reject changes based on an obsolete link.
+     *
+     * @param \stdClass $instance Activity before acquiring the lock
+     * @return \stdClass
+     */
+    private static function reload_for_change(\stdClass $instance): \stdClass {
+        global $DB;
+        $current = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
+        if ((int) $current->coassemblecourseid !== (int) $instance->coassemblecourseid) {
+            throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
+        }
+        return (object) ((array) $current + (array) $instance);
+    }
+
+    /**
      * Store a Coassemble course id (and optional title) on the activity.
      *
      * @param \stdClass $instance
@@ -45,22 +75,28 @@ class course_link {
             return $instance;
         }
 
-        $changed = empty($instance->coassemblecourseid) || (int) $instance->coassemblecourseid !== $courseid;
-        if ($linkmode !== null && !in_array($linkmode, ['created', 'linked', 'copied'], true)) {
-            throw new \coding_exception('Invalid Coassemble link mode');
+        $lock = self::lock_results($instance->id);
+        try {
+            $instance = self::reload_for_change($instance);
+            $changed = empty($instance->coassemblecourseid) || (int) $instance->coassemblecourseid !== $courseid;
+            if ($linkmode !== null && !in_array($linkmode, ['created', 'linked', 'copied'], true)) {
+                throw new \coding_exception('Invalid Coassemble link mode');
+            }
+            // A browser event or recovery cannot establish ownership of an arbitrary course.
+            $instance->linkmode = $linkmode ?? ($changed ? 'linked' : ($instance->linkmode ?? 'linked'));
+            $instance->coassemblecourseid = $courseid;
+            $instance->timemodified = time();
+            if (empty($instance->timeauthored)) {
+                $instance->timeauthored = $instance->timemodified;
+            }
+            $title = \core_text::substr(clean_param($title, PARAM_TEXT), 0, 255);
+            if ($title !== '') {
+                $instance->name = $title;
+            }
+            $DB->update_record('coassemble', $instance);
+        } finally {
+            $lock->release();
         }
-        // A browser event or recovery cannot establish ownership of an arbitrary course.
-        $instance->linkmode = $linkmode ?? ($changed ? 'linked' : ($instance->linkmode ?? 'linked'));
-        $instance->coassemblecourseid = $courseid;
-        $instance->timemodified = time();
-        if (empty($instance->timeauthored)) {
-            $instance->timeauthored = $instance->timemodified;
-        }
-        $title = \core_text::substr(clean_param($title, PARAM_TEXT), 0, 255);
-        if ($title !== '') {
-            $instance->name = $title;
-        }
-        $DB->update_record('coassemble', $instance);
         course_metadata::invalidate($courseid);
 
         if ($changed || $title !== '') {
@@ -95,6 +131,21 @@ class course_link {
      * @return \stdClass
      */
     public static function unlink(\stdClass $instance): \stdClass {
+        $lock = self::lock_results($instance->id);
+        try {
+            return self::unlink_locked(self::reload_for_change($instance));
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Clear the current link and learner results while holding the results lock.
+     *
+     * @param \stdClass $instance Reloaded activity
+     * @return \stdClass
+     */
+    private static function unlink_locked(\stdClass $instance): \stdClass {
         global $CFG, $DB;
         require_once($CFG->dirroot . '/mod/coassemble/lib.php');
         $transaction = $DB->start_delegated_transaction();
@@ -125,16 +176,17 @@ class course_link {
      * @return \stdClass
      */
     public static function delete_remote(\stdClass $instance, \mod_coassemble\api\client $client): \stdClass {
-        global $DB;
         $courseid = (int) $instance->coassemblecourseid;
         $factory = \core\lock\lock_config::get_lock_factory('mod_coassemble');
         $lock = $factory->get_lock('course:' . $courseid, 10);
         if (!$lock) {
             throw new \moodle_exception('locktimeout');
         }
+        $resultslock = null;
         try {
-            $instance = $DB->get_record('coassemble', ['id' => $instance->id], '*', MUST_EXIST);
-            if (empty($courseid) || (int) $instance->coassemblecourseid !== $courseid) {
+            $resultslock = self::lock_results($instance->id);
+            $instance = self::reload_for_change($instance);
+            if (empty($courseid)) {
                 throw new \moodle_exception('error_coursechanged', 'mod_coassemble');
             }
             if (!in_array($instance->linkmode, ['created', 'copied'], true)) {
@@ -150,8 +202,11 @@ class course_link {
                 );
             }
             $client->delete_course($courseid);
-            return self::unlink($instance);
+            return self::unlink_locked($instance);
         } finally {
+            if ($resultslock) {
+                $resultslock->release();
+            }
             $lock->release();
         }
     }

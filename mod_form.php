@@ -88,6 +88,21 @@ class mod_coassemble_mod_form extends moodleform_mod {
     }
 
     /**
+     * Validate the grade type exported by Moodle's grading element.
+     *
+     * @param array $data Form data
+     * @param array $files Submitted files
+     * @return array Validation errors
+     */
+    public function validation($data, $files) {
+        $errors = parent::validation($data, $files);
+        if (($data['grade'] ?? 0) < 0) {
+            $errors['grade'] = get_string('error_scaleunsupported', 'mod_coassemble');
+        }
+        return $errors;
+    }
+
+    /**
      * Custom completion rules.
      *
      * @return array

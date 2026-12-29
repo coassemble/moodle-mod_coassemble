@@ -83,6 +83,7 @@ $string['error_nocollection'] = 'No Coassemble collection is linked to this acti
 $string['error_nocourseyet'] = 'No Coassemble learning object is linked yet. An author needs to create or choose a course first.';
 $string['error_notconfigured'] = 'Coassemble API credentials are not configured. Ask a site administrator to set them under Site administration → Plugins → Activity modules → Coassemble.';
 $string['error_postrequired'] = 'Please use the activity button to submit this action.';
+$string['error_scaleunsupported'] = 'Coassemble does not support scales. Choose Point or None for the grade type.';
 $string['error_webhookregister'] = 'Coassemble did not return a webhook signing secret.';
 $string['event_api_request_failed'] = 'Coassemble request failed';
 $string['flow'] = 'Initial create flow';
