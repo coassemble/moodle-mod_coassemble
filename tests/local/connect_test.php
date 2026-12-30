@@ -470,21 +470,26 @@ final class connect_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->redirectEvents();
         set_config('apikey', 'COASSEMBLE:7:existing-secret-key', 'mod_coassemble');
-        $this->start();
-        $pending = connect::consume_state($SESSION->{connect::SESSION_KEY}['state']);
+        $json = file_get_contents(__DIR__ . '/../contract/fixtures.json');
+        $errors = json_decode($json, true, 512, JSON_THROW_ON_ERROR)['tokenError']['valid'];
+        $this->assertNotEmpty($errors);
+        foreach ($errors as $error) {
+            $this->start();
+            $pending = connect::consume_state($SESSION->{connect::SESSION_KEY}['state']);
 
-        $curl = $this->mock_curl();
-        $curl->method('post')->willReturn('{"error":"invalid_grant","error_description":"upstream-detail"}');
-        $curl->method('get_info')->willReturn(['http_code' => 400]);
-        try {
-            $this->connect_with($curl)->complete($pending, 'used-code');
-            $this->fail('Exchange should fail');
-        } catch (\moodle_exception $e) {
-            $this->assertSame('connect_error_failed', $e->errorcode);
-            $this->assertStringNotContainsString('upstream-detail', $e->getMessage());
+            $curl = $this->mock_curl();
+            $curl->method('post')->willReturn(json_encode($error));
+            $curl->method('get_info')->willReturn(['http_code' => 400]);
+            try {
+                $this->connect_with($curl)->complete($pending, 'used-code');
+                $this->fail('Exchange should fail');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('connect_error_failed', $e->errorcode);
+                $this->assertStringNotContainsString($error['error_description'], $e->getMessage());
+            }
+            $this->assertSame('COASSEMBLE:7:existing-secret-key', get_config('mod_coassemble', 'apikey'));
+            $this->assertFalse(connect::is_connected());
         }
-        $this->assertSame('COASSEMBLE:7:existing-secret-key', get_config('mod_coassemble', 'apikey'));
-        $this->assertFalse(connect::is_connected());
     }
 
     /**
