@@ -1,0 +1,226 @@
+{
+  "hostEvent": {
+    "valid": [
+      {"type": "session", "event": "ready"},
+      {"type": "session", "status": "expired"},
+      {"type": "session", "status": "error"},
+      {"type": "back"},
+      {"type": "course", "event": "start", "data": {"id": 42, "screenCount": 2}},
+      {"type": "course", "event": "start", "data": {"id": 42, "progress": 0, "screenCount": 2}},
+      {"type": "course", "event": "commenced", "data": {"id": 42, "screenCount": 2}},
+      {"type": "course", "event": "progress", "data": {"id": 42, "progress": 50}},
+      {"type": "course", "event": "complete", "data": {"id": 42, "progress": 100}},
+      {"type": "course", "event": "feedback", "data": {"id": 42, "feedback": "positive"}},
+      {"type": "course", "event": "screens", "data": {"id": 42, "translationId": 43, "seen": ["start", 7, 8, "finish"], "completed": [7]}},
+      {"type": "course", "event": "created", "data": {"id": 42, "title": "Safety"}},
+      {"type": "course", "event": "updated", "data": {"id": 42, "title": "Safety"}},
+      {"type": "course", "event": "generated", "data": {"id": 42, "title": "Safety", "screenCount": 2}},
+      {"type": "screen", "event": "created", "data": {"id": 7}},
+      {"type": "screen", "event": "start", "data": {"id": "start", "sequence": 0}},
+      {"type": "screen", "event": "end", "data": {"id": 7, "sequence": 1, "elapsedTime": 12}},
+      {"type": "screen", "event": "retry", "data": {"id": 7, "sequence": 1}},
+      {"type": "screen", "event": "complete", "data": {"id": 7, "score": {"percentage": 100, "passed": true}}},
+      {"type": "screen", "event": "failed", "data": {"id": 7, "score": {"percentage": 0, "passed": false, "retriesAvailable": 0, "attemptsUsed": 1, "attemptsAllowed": 1}}},
+      {"type": "screen", "event": "exhausted", "data": {"id": 7, "score": {"percentage": 0, "passed": false, "retriesAvailable": 0, "attemptsUsed": 1, "attemptsAllowed": 1}}},
+      {"type": "screen", "event": "answer", "data": {"id": 7, "correct": true, "answer": ["A"], "answerChoiceIds": [9]}},
+      {"type": "navigation", "event": "next"},
+      {"type": "navigation", "event": "back"},
+      {"type": "navigation", "event": "locked"},
+      {"type": "navigation", "event": "unlocked"},
+      {"type": "navigation", "event": "locked", "data": {"id": 7}},
+      {"type": "navigation", "event": "notFound", "data": {"id": 7}},
+      {"type": "navigation", "event": "open", "data": {"id": 42, "url": "https://example.org/course", "action": "view", "embeddable": "course"}},
+      {"type": "agent", "event": "close"},
+      {"type": "agent", "event": "error", "message": "The course could not be built."},
+      {"type": "agent", "event": "error", "message": "Could not open the course in the builder."},
+      {"type": "agent", "event": "course-updated", "courseId": 42},
+      {"type": "agent", "event": "build-started", "mode": "inline", "courseId": 42, "sessionId": "abc"},
+      {"type": "agent", "event": "course-created", "mode": "inline", "courseId": 42, "sessionId": "abc"},
+      {"type": "agent", "event": "course-created", "mode": "handoff", "courseId": 42, "sessionId": "abc", "builderEmbedUrl": "https://example.org/edit"},
+      {"type": "agent", "event": "handoff-timeout", "mode": "handoff", "courseId": 42, "sessionId": "abc", "builderEmbedUrl": "https://example.org/edit"},
+      {"type": "course", "event": "error", "data": {"error": "Invalid token"}},
+      {"type": "course", "event": "error", "data": {"error": "Recipient limit", "code": "IR_LIMIT_EXCEEDED"}},
+      {"type": "course", "event": "error", "data": {"error": null}},
+      {"type": "screen", "event": "complete", "data": {"id": 7}},
+      {"type": "screen", "event": "complete", "data": {"id": 7, "passed": true, "score": {"percentage": 100, "passed": true, "raw": 1, "max": 1}}},
+      {"type": "screen", "event": "failed", "data": {"id": 7, "passed": false, "score": {"percentage": 0, "passed": false, "retriesAvailable": 0, "attemptsUsed": 1, "attemptsAllowed": 1, "raw": 0, "max": 1}}},
+      {"type": "screen", "event": "exhausted", "data": {"id": 7, "passed": false, "score": {"percentage": 0, "passed": false, "retriesAvailable": 0, "attemptsUsed": 1, "attemptsAllowed": 1, "raw": 0, "max": 1}}},
+      {"type": "screen", "event": "failed", "data": {"id": 7, "passed": false, "score": {"percentage": 0, "passed": false, "retriesAvailable": null, "attemptsUsed": 1, "attemptsAllowed": -1, "raw": 0, "max": 1}}},
+      {"type": "navigation", "event": "open", "data": {"id": 42, "url": "https://example.org/collection", "action": "view", "embeddable": "collection"}},
+      {"type": "navigation", "event": "open", "data": {"id": 42, "url": "https://example.org/screen", "action": "view", "embeddable": "screen"}}
+    ],
+    "invalid": [
+      {"type": "course", "event": "progress", "progress": 50},
+      {"type": "course", "event": "complete", "data": {"id": 42, "progress": 50}},
+      {"type": "screen", "event": "start", "data": {"id": 7}},
+      {"type": "session", "event": "expired"},
+      {"type": "agent", "event": "course-created", "data": {"id": 42}},
+      {"type": "navigation", "event": "open", "data": {"id": 42}},
+      {"type": "course", "event": "error", "data": {}},
+      {"type": "course", "event": "error", "data": {"error": 42}},
+      {"type": "course", "event": "error", "data": {"error": "Invalid token", "code": 1}},
+      {"type": "screen", "event": "complete", "data": {"id": 7, "score": "x"}},
+      {"type": "screen", "event": "failed", "data": {"id": 7, "score": {"percentage": 0, "passed": false}}},
+      {"type": "screen", "event": "exhausted", "data": {"id": 7}},
+      {"type": "screen", "event": "failed", "data": {"id": 7, "score": {"percentage": "0", "passed": false, "retriesAvailable": 0, "attemptsUsed": 1, "attemptsAllowed": 1, "raw": 0, "max": 1}}}
+    ]
+  },
+  "hostCommand": {
+    "valid": [
+      {"type": "navigation", "event": "goto", "data": {"id": 7}},
+      {"type": "appearance", "event": "set", "data": {"appearance": "light"}},
+      {"type": "appearance", "event": "set", "data": {"appearance": "dark"}},
+      {"type": "appearance", "event": "set", "data": {"appearance": "device"}}
+    ],
+    "invalid": [
+      {"type": "navigation", "event": "goto", "id": 7},
+      {"type": "appearance", "event": "set", "data": {"appearance": "auto"}},
+      {"type": "appearance", "event": "set", "data": {}}
+    ]
+  },
+  "courseUrl": {
+    "valid": [
+      {"hideOutline": true, "lockSteps": true, "language": "en", "autoResume": true},
+      {"flow": "preview", "back": "hidden", "hideOutline": true},
+      {"flow": "document", "color": "#112233", "narrations": true, "hideOutline": true, "translations": true, "legacy": false},
+      {"migration": true, "hideOutline": true, "translations": true},
+      {"appearance": "device"},
+      {"flow": "ai", "color": "#112233", "narrations": true, "hideOutline": true, "translations": true, "legacy": false},
+      {"flow": "presentation", "color": "#112233", "narrations": true, "hideOutline": true, "translations": true, "legacy": false}
+    ],
+    "invalid": [
+      {"expiresIn": "1h"},
+      {"fill": true},
+      {"back": "bad"},
+      {"appearance": "sepia"},
+      {"flow": "bad"},
+      {"lockSteps": "true"}
+    ]
+  },
+  "embedCourse": {
+    "valid": [
+      {"back": "event", "legacy": false, "ai": true, "googleDrive": true, "oneDrive": true, "feedback": true, "narrations": true, "translations": true, "brandVoice": true, "publishing": false, "flow": "ai"},
+      {"legacy": false},
+      {"legacy": false, "flow": "preview", "back": "hidden"},
+      {"back": "hidden", "legacy": false},
+      {"expiresIn": "30s", "appearance": "dark", "showContinue": false, "fill": true}
+    ],
+    "invalid": [
+      {"color": "blue"},
+      {"flow": "bad"},
+      {"back": "bad"},
+      {"appearance": "sepia"},
+      {"expiresIn": "29s"},
+      {"expiresIn": "181m"}
+    ]
+  },
+  "learner": {
+    "valid": [
+      {"back": "event"},
+      {"expiresIn": "180m", "appearance": "light", "flow": "custom"}
+    ],
+    "invalid": [
+      {"modal": true},
+      {"appearance": "sepia"}
+    ]
+  },
+  "card": {
+    "valid": [
+      {"fill": true, "expiresIn": "3h"}
+    ],
+    "invalid": [
+      {"appearance": "dark"}
+    ]
+  },
+  "agent": {
+    "valid": [
+      {"modal": false, "ai": true}
+    ],
+    "invalid": [
+      {"modal": 1}
+    ]
+  },
+  "analytics": {
+    "valid": [
+      {"stats": true, "chart": false, "table": true}
+    ],
+    "invalid": [
+      {"ai": false}
+    ]
+  },
+  "analyticsUser": {
+    "valid": [
+      {"stats": true, "table": false}
+    ],
+    "invalid": [
+      {"chart": true}
+    ]
+  },
+  "list": {
+    "valid": [
+      {},
+      {"expiresIn": "010800s"}
+    ],
+    "invalid": [
+      {"expiresIn": "10801s"},
+      {"expiresIn": 60},
+      {"stats": true}
+    ]
+  },
+  "authorizePage": {
+    "valid": [
+      {},
+      {"refused_id": "0123456789abcdef0123456789abcdef"}
+    ],
+    "invalid": [
+      {"error": "invalid_request"},
+      {"refused_id": "bad"}
+    ]
+  },
+  "authorizeRedirect": {
+    "valid": [
+      {"error": "invalid_request", "error_description": "The authorization request is missing a required parameter or contains an invalid value.", "iss": "https://author.example", "state": "opaque"},
+      {"error": "unsupported_response_type", "error_description": "Only the code response type is supported.", "iss": "https://author.example"},
+      {"error": "invalid_target", "error_description": "The requested resource is not supported.", "iss": "https://author.example"},
+      {"error": "unauthorized_client", "error_description": "The client cannot use the authorization code grant.", "iss": "https://author.example"},
+      {"error": "invalid_scope", "error_description": "The requested scope is missing or not allowed.", "iss": "https://author.example"},
+      {"error": "server_error", "error_description": "The authorization server could not complete the request.", "iss": "https://author.example"},
+      {"error": "access_denied", "error_description": "User denied the request", "iss": "https://author.example"},
+      {"error": "access_denied", "error_description": "The client name is not allowed.", "iss": "https://author.example"}
+    ],
+    "invalid": [
+      {"error": "invalid_request", "error_description": "Missing issuer"},
+      {"error": "unknown", "error_description": "Unknown", "iss": "https://author.example"}
+    ]
+  },
+  "videoMessage": {
+    "valid": [
+      {"code": "AI_VIDEO_SCENE_ACCURACY_SIMPLIFIED", "params": {"scene": 2}},
+      {"code": "AI_VIDEO_TURN_VOICE_ON", "params": {}}
+    ],
+    "invalid": [
+      {"code": "AI_VIDEO_NOT_A_CODE", "params": {}},
+      {"code": "AI_VIDEO_TURN_VOICE_ON"},
+      {"code": "AI_VIDEO_TURN_VOICE_ON", "params": {"scene": false}}
+    ]
+  },
+  "tokenError": {
+    "valid": [
+      {"error": "invalid_grant", "error_description": "grant_type is required"},
+      {"error": "invalid_client", "error_description": "Unknown client"}
+    ],
+    "invalid": [
+      {"error": "slow_down", "error_description": "Try later"},
+      {"error": "invalid_client"}
+    ]
+  },
+  "registrationError": {
+    "valid": [
+      {"error": "slow_down", "error_description": "Too many client registrations; try again later"}
+    ],
+    "invalid": [
+      {"error": "invalid_client", "error_description": "Unknown client"},
+      {"error": "slow_down", "message": "Try later"}
+    ]
+  }
+}

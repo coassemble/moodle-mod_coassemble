@@ -1,0 +1,2332 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "version": 1,
+  "definitions": {
+    "hostEvent": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "back",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event"
+          ],
+          "properties": {
+            "type": {
+              "const": "session",
+              "type": "string"
+            },
+            "event": {
+              "const": "ready",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "status"
+          ],
+          "properties": {
+            "type": {
+              "const": "session",
+              "type": "string"
+            },
+            "status": {
+              "anyOf": [
+                {
+                  "const": "expired",
+                  "type": "string"
+                },
+                {
+                  "const": "error",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "error",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "error"
+              ],
+              "properties": {
+                "error": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "code": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "start",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "screenCount"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "progress": {
+                  "type": "number"
+                },
+                "screenCount": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "commenced",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "screenCount"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "screenCount": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "progress",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "progress"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "progress": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "complete",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "progress"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "progress": {
+                  "const": 100,
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "feedback",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "feedback"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "feedback": {
+                  "anyOf": [
+                    {
+                      "const": "negative",
+                      "type": "string"
+                    },
+                    {
+                      "const": "neutral",
+                      "type": "string"
+                    },
+                    {
+                      "const": "positive",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "screens",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "seen",
+                "completed"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "translationId": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "seen": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                },
+                "completed": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "created",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "updated",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "title"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "course",
+              "type": "string"
+            },
+            "event": {
+              "const": "generated",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "title",
+                "screenCount"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "screenCount": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "created",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "start",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "sequence"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sequence": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "end",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "sequence",
+                "elapsedTime"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "string"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sequence": {
+                  "type": "number"
+                },
+                "elapsedTime": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "retry",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "sequence"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "sequence": {
+                  "type": "number"
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "complete",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "passed": {
+                  "const": true,
+                  "type": "boolean"
+                },
+                "score": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "percentage",
+                    "passed"
+                  ],
+                  "properties": {
+                    "percentage": {
+                      "type": "number"
+                    },
+                    "passed": {
+                      "const": true,
+                      "type": "boolean"
+                    },
+                    "raw": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "failed",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "score"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "passed": {
+                  "const": false,
+                  "type": "boolean"
+                },
+                "score": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "percentage",
+                    "passed",
+                    "retriesAvailable",
+                    "attemptsUsed",
+                    "attemptsAllowed"
+                  ],
+                  "properties": {
+                    "percentage": {
+                      "type": "number"
+                    },
+                    "passed": {
+                      "const": false,
+                      "type": "boolean"
+                    },
+                    "raw": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "retriesAvailable": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "attemptsUsed": {
+                      "type": "number"
+                    },
+                    "attemptsAllowed": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "exhausted",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "score"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "passed": {
+                  "const": false,
+                  "type": "boolean"
+                },
+                "score": {
+                  "additionalProperties": false,
+                  "type": "object",
+                  "required": [
+                    "percentage",
+                    "passed",
+                    "retriesAvailable",
+                    "attemptsUsed",
+                    "attemptsAllowed"
+                  ],
+                  "properties": {
+                    "percentage": {
+                      "type": "number"
+                    },
+                    "passed": {
+                      "const": false,
+                      "type": "boolean"
+                    },
+                    "raw": {
+                      "type": "number"
+                    },
+                    "max": {
+                      "type": "number"
+                    },
+                    "retriesAvailable": {
+                      "anyOf": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "attemptsUsed": {
+                      "type": "number"
+                    },
+                    "attemptsAllowed": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "screen",
+              "type": "string"
+            },
+            "event": {
+              "const": "answer",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "correct",
+                "answer"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "correct": {
+                  "type": "boolean"
+                },
+                "answer": {},
+                "answerChoiceIds": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event"
+          ],
+          "properties": {
+            "type": {
+              "const": "navigation",
+              "type": "string"
+            },
+            "event": {
+              "anyOf": [
+                {
+                  "const": "next",
+                  "type": "string"
+                },
+                {
+                  "const": "back",
+                  "type": "string"
+                },
+                {
+                  "const": "locked",
+                  "type": "string"
+                },
+                {
+                  "const": "unlocked",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "navigation",
+              "type": "string"
+            },
+            "event": {
+              "const": "locked",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "navigation",
+              "type": "string"
+            },
+            "event": {
+              "const": "notFound",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "navigation",
+              "type": "string"
+            },
+            "event": {
+              "const": "open",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id",
+                "url",
+                "action",
+                "embeddable"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                },
+                "url": {
+                  "type": "string"
+                },
+                "action": {
+                  "type": "string"
+                },
+                "embeddable": {
+                  "anyOf": [
+                    {
+                      "const": "course",
+                      "type": "string"
+                    },
+                    {
+                      "const": "screen",
+                      "type": "string"
+                    },
+                    {
+                      "const": "collection",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event"
+          ],
+          "properties": {
+            "type": {
+              "const": "agent",
+              "type": "string"
+            },
+            "event": {
+              "const": "close",
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "message"
+          ],
+          "properties": {
+            "type": {
+              "const": "agent",
+              "type": "string"
+            },
+            "event": {
+              "const": "error",
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "courseId"
+          ],
+          "properties": {
+            "type": {
+              "const": "agent",
+              "type": "string"
+            },
+            "event": {
+              "const": "course-updated",
+              "type": "string"
+            },
+            "courseId": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "mode",
+            "courseId",
+            "sessionId"
+          ],
+          "properties": {
+            "type": {
+              "const": "agent",
+              "type": "string"
+            },
+            "event": {
+              "anyOf": [
+                {
+                  "const": "build-started",
+                  "type": "string"
+                },
+                {
+                  "const": "course-created",
+                  "type": "string"
+                }
+              ]
+            },
+            "mode": {
+              "const": "inline",
+              "type": "string"
+            },
+            "courseId": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "sessionId": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "mode",
+            "courseId",
+            "sessionId",
+            "builderEmbedUrl"
+          ],
+          "properties": {
+            "type": {
+              "const": "agent",
+              "type": "string"
+            },
+            "event": {
+              "anyOf": [
+                {
+                  "const": "course-created",
+                  "type": "string"
+                },
+                {
+                  "const": "handoff-timeout",
+                  "type": "string"
+                }
+              ]
+            },
+            "mode": {
+              "const": "handoff",
+              "type": "string"
+            },
+            "courseId": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "sessionId": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                }
+              ]
+            },
+            "builderEmbedUrl": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "hostCommand": {
+      "anyOf": [
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "navigation",
+              "type": "string"
+            },
+            "event": {
+              "const": "goto",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "id"
+              ],
+              "properties": {
+                "id": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "type": "object",
+          "required": [
+            "type",
+            "event",
+            "data"
+          ],
+          "properties": {
+            "type": {
+              "const": "appearance",
+              "type": "string"
+            },
+            "event": {
+              "const": "set",
+              "type": "string"
+            },
+            "data": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "appearance"
+              ],
+              "properties": {
+                "appearance": {
+                  "anyOf": [
+                    {
+                      "const": "light",
+                      "type": "string"
+                    },
+                    {
+                      "const": "dark",
+                      "type": "string"
+                    },
+                    {
+                      "const": "device",
+                      "type": "string"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "courseUrl": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "translations": {
+          "type": "boolean"
+        },
+        "googleDrive": {
+          "type": "boolean"
+        },
+        "oneDrive": {
+          "type": "boolean"
+        },
+        "loom": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishing": {
+          "type": "boolean"
+        },
+        "narrations": {
+          "type": "boolean"
+        },
+        "ai": {
+          "type": "boolean"
+        },
+        "brandVoice": {
+          "type": "boolean"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "migration": {
+          "type": "boolean"
+        },
+        "hideNavigation": {
+          "type": "boolean"
+        },
+        "lockSteps": {
+          "type": "boolean"
+        },
+        "hideOutline": {
+          "type": "boolean"
+        },
+        "autoResume": {
+          "type": "boolean"
+        },
+        "flow": {
+          "anyOf": [
+            {
+              "const": "",
+              "type": "string"
+            },
+            {
+              "const": "ai",
+              "type": "string"
+            },
+            {
+              "const": "document",
+              "type": "string"
+            },
+            {
+              "const": "presentation",
+              "type": "string"
+            },
+            {
+              "const": "preview",
+              "type": "string"
+            },
+            {
+              "const": "generate",
+              "type": "string"
+            },
+            {
+              "const": "transform",
+              "type": "string"
+            },
+            {
+              "const": "convert",
+              "type": "string"
+            }
+          ]
+        },
+        "back": {
+          "anyOf": [
+            {
+              "const": "",
+              "type": "string"
+            },
+            {
+              "const": "event",
+              "type": "string"
+            },
+            {
+              "const": "hidden",
+              "type": "string"
+            },
+            {
+              "const": "native",
+              "type": "string"
+            }
+          ]
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "const": "light",
+              "type": "string"
+            },
+            {
+              "const": "dark",
+              "type": "string"
+            },
+            {
+              "const": "device",
+              "type": "string"
+            }
+          ]
+        },
+        "color": {
+          "type": "string"
+        }
+      }
+    },
+    "embedCourse": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "translations": {
+          "type": "boolean"
+        },
+        "googleDrive": {
+          "type": "boolean"
+        },
+        "oneDrive": {
+          "type": "boolean"
+        },
+        "loom": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishing": {
+          "type": "boolean"
+        },
+        "narrations": {
+          "type": "boolean"
+        },
+        "ai": {
+          "type": "boolean"
+        },
+        "brandVoice": {
+          "type": "boolean"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "migration": {
+          "type": "boolean"
+        },
+        "hideNavigation": {
+          "type": "boolean"
+        },
+        "lockSteps": {
+          "type": "boolean"
+        },
+        "hideOutline": {
+          "type": "boolean"
+        },
+        "autoResume": {
+          "type": "boolean"
+        },
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "flow": {
+          "anyOf": [
+            {
+              "const": "",
+              "type": "string"
+            },
+            {
+              "const": "ai",
+              "type": "string"
+            },
+            {
+              "const": "document",
+              "type": "string"
+            },
+            {
+              "const": "presentation",
+              "type": "string"
+            },
+            {
+              "const": "preview",
+              "type": "string"
+            },
+            {
+              "const": "generate",
+              "type": "string"
+            },
+            {
+              "const": "transform",
+              "type": "string"
+            },
+            {
+              "const": "convert",
+              "type": "string"
+            }
+          ]
+        },
+        "back": {
+          "anyOf": [
+            {
+              "const": "",
+              "type": "string"
+            },
+            {
+              "const": "event",
+              "type": "string"
+            },
+            {
+              "const": "hidden",
+              "type": "string"
+            },
+            {
+              "const": "native",
+              "type": "string"
+            }
+          ]
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "chart": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        },
+        "showContinue": {
+          "type": "boolean"
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "const": "light",
+              "type": "string"
+            },
+            {
+              "const": "dark",
+              "type": "string"
+            },
+            {
+              "const": "device",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "learner": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "translations": {
+          "type": "boolean"
+        },
+        "googleDrive": {
+          "type": "boolean"
+        },
+        "oneDrive": {
+          "type": "boolean"
+        },
+        "loom": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishing": {
+          "type": "boolean"
+        },
+        "narrations": {
+          "type": "boolean"
+        },
+        "ai": {
+          "type": "boolean"
+        },
+        "brandVoice": {
+          "type": "boolean"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "migration": {
+          "type": "boolean"
+        },
+        "hideNavigation": {
+          "type": "boolean"
+        },
+        "lockSteps": {
+          "type": "boolean"
+        },
+        "hideOutline": {
+          "type": "boolean"
+        },
+        "autoResume": {
+          "type": "boolean"
+        },
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "flow": {
+          "type": "string"
+        },
+        "back": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "chart": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        },
+        "showContinue": {
+          "type": "boolean"
+        },
+        "appearance": {
+          "anyOf": [
+            {
+              "const": "light",
+              "type": "string"
+            },
+            {
+              "const": "dark",
+              "type": "string"
+            },
+            {
+              "const": "device",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    "card": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "translations": {
+          "type": "boolean"
+        },
+        "googleDrive": {
+          "type": "boolean"
+        },
+        "oneDrive": {
+          "type": "boolean"
+        },
+        "loom": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishing": {
+          "type": "boolean"
+        },
+        "narrations": {
+          "type": "boolean"
+        },
+        "ai": {
+          "type": "boolean"
+        },
+        "brandVoice": {
+          "type": "boolean"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "migration": {
+          "type": "boolean"
+        },
+        "hideNavigation": {
+          "type": "boolean"
+        },
+        "lockSteps": {
+          "type": "boolean"
+        },
+        "hideOutline": {
+          "type": "boolean"
+        },
+        "autoResume": {
+          "type": "boolean"
+        },
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "flow": {
+          "type": "string"
+        },
+        "back": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "chart": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        },
+        "showContinue": {
+          "type": "boolean"
+        }
+      }
+    },
+    "agent": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "translations": {
+          "type": "boolean"
+        },
+        "googleDrive": {
+          "type": "boolean"
+        },
+        "oneDrive": {
+          "type": "boolean"
+        },
+        "loom": {
+          "type": "boolean"
+        },
+        "feedback": {
+          "type": "boolean"
+        },
+        "language": {
+          "type": "string"
+        },
+        "publishing": {
+          "type": "boolean"
+        },
+        "narrations": {
+          "type": "boolean"
+        },
+        "ai": {
+          "type": "boolean"
+        },
+        "brandVoice": {
+          "type": "boolean"
+        },
+        "legacy": {
+          "type": "boolean"
+        },
+        "migration": {
+          "type": "boolean"
+        },
+        "hideNavigation": {
+          "type": "boolean"
+        },
+        "lockSteps": {
+          "type": "boolean"
+        },
+        "hideOutline": {
+          "type": "boolean"
+        },
+        "autoResume": {
+          "type": "boolean"
+        },
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "flow": {
+          "type": "string"
+        },
+        "back": {
+          "type": "string"
+        },
+        "fill": {
+          "type": "boolean"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "chart": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        },
+        "showContinue": {
+          "type": "boolean"
+        },
+        "modal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "analytics": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "chart": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        }
+      }
+    },
+    "analyticsUser": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        },
+        "stats": {
+          "type": "boolean"
+        },
+        "table": {
+          "type": "boolean"
+        }
+      }
+    },
+    "list": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "expiresIn": {
+          "pattern": "^0*([1-3]h|([1-9]|[1-9][0-9]|1[0-7][0-9]|180)m|([3-9][0-9]|[1-9][0-9]{2,3}|10[0-7][0-9]{2}|10800)s)$",
+          "type": "string"
+        }
+      }
+    },
+    "tokenError": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "error",
+        "error_description"
+      ],
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "const": "invalid_client",
+              "type": "string"
+            },
+            {
+              "const": "invalid_grant",
+              "type": "string"
+            }
+          ]
+        },
+        "error_description": {
+          "type": "string"
+        }
+      }
+    },
+    "registrationError": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "error",
+        "error_description"
+      ],
+      "properties": {
+        "error": {
+          "const": "slow_down",
+          "type": "string"
+        },
+        "error_description": {
+          "type": "string"
+        }
+      }
+    },
+    "authorizePage": {
+      "additionalProperties": false,
+      "type": "object",
+      "properties": {
+        "refused_id": {
+          "pattern": "^[0-9a-f]{32}$",
+          "type": "string"
+        }
+      }
+    },
+    "authorizeRedirect": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "error",
+        "error_description",
+        "iss"
+      ],
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "const": "invalid_request",
+              "type": "string"
+            },
+            {
+              "const": "unsupported_response_type",
+              "type": "string"
+            },
+            {
+              "const": "invalid_target",
+              "type": "string"
+            },
+            {
+              "const": "unauthorized_client",
+              "type": "string"
+            },
+            {
+              "const": "invalid_scope",
+              "type": "string"
+            },
+            {
+              "const": "server_error",
+              "type": "string"
+            },
+            {
+              "const": "access_denied",
+              "type": "string"
+            }
+          ]
+        },
+        "error_description": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "iss": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "state": {
+          "minLength": 1,
+          "type": "string"
+        }
+      }
+    },
+    "videoMessage": {
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "code",
+        "params"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "AI_VIDEO_ALREADY_GENERATING",
+            "AI_VIDEO_BLOCK_ALREADY_HAS_PLAN",
+            "AI_VIDEO_BLOCK_CHANGED",
+            "AI_VIDEO_BLOCK_CHANGED_DURING_RENDER",
+            "AI_VIDEO_BLOCK_NOT_FOUND",
+            "AI_VIDEO_BLOCK_NO_LONGER_PLAYS_PLAN",
+            "AI_VIDEO_BUILD_ALREADY_FULL",
+            "AI_VIDEO_BUILD_BETTER_FIT",
+            "AI_VIDEO_BUILD_NOT_CHOSEN",
+            "AI_VIDEO_BUILD_NOT_PROCESS",
+            "AI_VIDEO_BUILD_NO_VIDEO_OR_QUESTION",
+            "AI_VIDEO_BUILD_ONE_SCREEN",
+            "AI_VIDEO_BUILD_PICK_LIMIT",
+            "AI_VIDEO_BUILD_QUESTION",
+            "AI_VIDEO_BUILD_REPLACED",
+            "AI_VIDEO_BUILD_SCREEN_LIMIT",
+            "AI_VIDEO_BUILD_SECTION_LIMIT",
+            "AI_VIDEO_BUILD_TEXT_NEEDED",
+            "AI_VIDEO_BUILD_TOPIC_NOT_IN_SOURCE",
+            "AI_VIDEO_BUILD_VARIETY",
+            "AI_VIDEO_BUILD_VIDEO_LIMIT",
+            "AI_VIDEO_BUILD_VOICE_FAILED",
+            "AI_VIDEO_CHANGE_ADJUST_SCRIPT",
+            "AI_VIDEO_CHANGE_ALREADY_MATCHES",
+            "AI_VIDEO_CHANGE_CONDENSE",
+            "AI_VIDEO_CHANGE_DURATION_LIMIT",
+            "AI_VIDEO_CHANGE_DURATION_OUTSIDE_RANGE",
+            "AI_VIDEO_CHANGE_DURATION_OVER_MAXIMUM",
+            "AI_VIDEO_CHANGE_INVALID",
+            "AI_VIDEO_CHANGE_MAXIMUM_EXCEEDED",
+            "AI_VIDEO_CHANGE_NOTHING_CHANGED",
+            "AI_VIDEO_CHANGE_PREPARATION_FAILED",
+            "AI_VIDEO_CHANGE_REPHRASE_OPENING",
+            "AI_VIDEO_CHANGE_REQUEST_REQUIRED",
+            "AI_VIDEO_CHANGE_SHORTEN_SCRIPT",
+            "AI_VIDEO_CHANGE_TARGET_MISSED",
+            "AI_VIDEO_CLIENT_NOT_FOUND",
+            "AI_VIDEO_CONDENSED_STATUS_REQUIRED",
+            "AI_VIDEO_CONTENT_SCREEN_NOT_FOUND",
+            "AI_VIDEO_COURSE_NOT_FOUND",
+            "AI_VIDEO_DAILY_LIMIT",
+            "AI_VIDEO_DOCUMENT_NO_TEXT",
+            "AI_VIDEO_DOWNLOAD_APPROVAL_AUTHORITY",
+            "AI_VIDEO_DRAWING_SIZE_LIMIT",
+            "AI_VIDEO_DURATION_OUTSIDE_RANGE",
+            "AI_VIDEO_DURATION_OVER_MAXIMUM",
+            "AI_VIDEO_EDITABLE_COURSE_NOT_FOUND",
+            "AI_VIDEO_EDIT_CREDENTIAL_REVOKED",
+            "AI_VIDEO_FORBIDDEN",
+            "AI_VIDEO_FULL_PLAN_VOICE_REQUIRED",
+            "AI_VIDEO_GENERATE_BLOCK_NOT_FOUND",
+            "AI_VIDEO_GENERATION_CANCELLED",
+            "AI_VIDEO_GENERATION_FAILED",
+            "AI_VIDEO_GENERATION_ID_REQUIRED",
+            "AI_VIDEO_GENERATION_INTERRUPTED",
+            "AI_VIDEO_INVALID_SNAPSHOT",
+            "AI_VIDEO_LIBRARY_VIDEO_NOT_FOUND",
+            "AI_VIDEO_LOGIN_REQUIRED",
+            "AI_VIDEO_MISSING_VISUAL_LABEL_INVALID",
+            "AI_VIDEO_MISSING_VOICE_RECORDING",
+            "AI_VIDEO_NARRATION_FAILED",
+            "AI_VIDEO_NEXT_SCREEN_MISSING",
+            "AI_VIDEO_NO_EARLIER_VERSION",
+            "AI_VIDEO_NO_FAILED_VOICE",
+            "AI_VIDEO_PLACEMENTS_CHANGED",
+            "AI_VIDEO_PLANNER_RESPONSE_UNREADABLE",
+            "AI_VIDEO_PLAN_CHANGED",
+            "AI_VIDEO_PLAN_NOT_FOUND",
+            "AI_VIDEO_PLAN_UNAVAILABLE",
+            "AI_VIDEO_PREVIOUS_SCREEN_MISSING",
+            "AI_VIDEO_READ_PLAN_BEFORE_RENDER",
+            "AI_VIDEO_RECORDING_DURATION_LIMIT",
+            "AI_VIDEO_RENDERER_UNAVAILABLE",
+            "AI_VIDEO_RENDER_ASSETS_INVALID",
+            "AI_VIDEO_RENDER_CALLBACK_UNAVAILABLE",
+            "AI_VIDEO_RENDER_FAILED",
+            "AI_VIDEO_RENDER_FPS_INVALID",
+            "AI_VIDEO_RENDER_MODE_INVALID",
+            "AI_VIDEO_RENDER_MODE_UNAVAILABLE",
+            "AI_VIDEO_RENDER_NOT_DISPATCHED",
+            "AI_VIDEO_RENDER_NOT_FOUND",
+            "AI_VIDEO_RENDER_NOT_READY",
+            "AI_VIDEO_RENDER_NO_MP4",
+            "AI_VIDEO_RENDER_SCENES_REQUIRED",
+            "AI_VIDEO_RENDER_SCOPE_REQUIRED",
+            "AI_VIDEO_RENDER_SUPERSEDED",
+            "AI_VIDEO_RENDER_WORKFLOW_UNAVAILABLE",
+            "AI_VIDEO_REQUEST_DURATION_LIMIT",
+            "AI_VIDEO_SCENES_REQUIRED",
+            "AI_VIDEO_SCENE_ACCURACY_CORRECTED",
+            "AI_VIDEO_SCENE_ACCURACY_FAILED",
+            "AI_VIDEO_SCENE_ACCURACY_SIMPLIFIED",
+            "AI_VIDEO_SCENE_CHART_NARRATION_SHORTENED",
+            "AI_VIDEO_SCENE_CONTENT_INVALID",
+            "AI_VIDEO_SCENE_HEADING_CUT",
+            "AI_VIDEO_SCENE_LINE_REQUIRED",
+            "AI_VIDEO_SCENE_MISSING_VISUALS_REQUIRED",
+            "AI_VIDEO_SCENE_NOT_FOUND",
+            "AI_VIDEO_SCENE_PICTURE_KEPT",
+            "AI_VIDEO_SCENE_PICTURE_PERSON_KEPT",
+            "AI_VIDEO_SCENE_PICTURE_REMOVED",
+            "AI_VIDEO_SCENE_TEMPLATE_REPEATED",
+            "AI_VIDEO_SCENE_TEMPLATE_REQUIRED",
+            "AI_VIDEO_SCENE_TEXT_CORRECTED",
+            "AI_VIDEO_SCENE_TEXT_SIMPLIFIED",
+            "AI_VIDEO_SCREEN_NOT_FOUND",
+            "AI_VIDEO_SCRIPT_DURATION_LIMIT",
+            "AI_VIDEO_SCRIPT_LONGER_THAN_REQUESTED",
+            "AI_VIDEO_SCRIPT_SHORTER_THAN_REQUESTED",
+            "AI_VIDEO_SOURCES_REQUIRED",
+            "AI_VIDEO_SOURCE_SCREEN_MISSING",
+            "AI_VIDEO_SOURCE_SCREEN_NOT_FOUND",
+            "AI_VIDEO_TARGET_SCREEN_CHANGED",
+            "AI_VIDEO_TEMPLATES_UNAVAILABLE",
+            "AI_VIDEO_TENANT_MISMATCH",
+            "AI_VIDEO_TEXT_FIT_REVISION_MISMATCH",
+            "AI_VIDEO_TEXT_FIT_UNAVAILABLE",
+            "AI_VIDEO_TEXT_TOO_SMALL",
+            "AI_VIDEO_TURN_VOICE_ON",
+            "AI_VIDEO_UNAUTHORIZED",
+            "AI_VIDEO_VERSION_NOT_FOUND",
+            "AI_VIDEO_VOICEOVER_DURATION_LIMIT",
+            "AI_VIDEO_VOICE_NOT_COURSE_LANGUAGE",
+            "AI_VIDEO_VOICE_NOT_FOUND"
+          ],
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "patternProperties": {
+            "^(.*)$": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "pattern": "^[a-z_]+$",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
